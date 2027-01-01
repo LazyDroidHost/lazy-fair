@@ -74,16 +74,12 @@ func (g *Poll) mixed(id string) []PollChoice {
 }
 
 // finished says if everybody who is here has used all of their votes. While people may add choices, it's never finished:
-// somebody could change their mind. The host often only runs the big screen, so nobody waits for them, unless they play.
+// somebody could change their mind.
 func (g *Poll) finished(r *Room) bool {
 	if g.Extra > 0 {
 		return false
 	}
-	people := r.guests()
-	if r.HostPlays {
-		people = append(people, r.host())
-	}
-	return !r.waitsFor(people, func(id string) bool { return len(g.Votes[id]) >= min(g.Most, len(g.Choices)) })
+	return !r.waitsFor(r.expected(), func(id string) bool { return len(g.Votes[id]) >= min(g.Most, len(g.Choices)) })
 }
 
 func (g *Poll) act(r *Room, m *Member, a Action) error {

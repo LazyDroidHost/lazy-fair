@@ -25,7 +25,7 @@ Open a room, show the QR code, and play. <strong>No app, no accounts, no ads.</s
 | 👀 **Who's Most Likely To…?** | One question, and everybody votes for somebody. Nobody sees who voted for whom |
 | ⚖️ **This or That** | Pizza or tacos? Everybody's animal runs to one side |
 | 📊 **Quick Poll** | Ask the room, with 2 to 20 choices. Your guests can add their own, if you let them |
-| 🎱 **Bingo** | A card on every phone, and you draw the numbers |
+| 🎱 **Bingo** | A card on every phone. You draw the numbers, or they come by themselves |
 | 💪 **Tug of War** | Two teams tap as fast as they can, and the rope moves live |
 | 🎯 **Closest Guess** | How many candies are in the jar? The closest number wins, and if two are as close, the faster one |
 | 🎡 **Spin the Wheel** | Picks one person: for the raffle, for who goes first, or for who does the dishes |

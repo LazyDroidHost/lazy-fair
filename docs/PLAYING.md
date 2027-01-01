@@ -132,6 +132,7 @@ For three players or more. Everybody gets the same secret word, except one. That
 <img src="images/odd.webp" alt="The odd one out was caught: the secret word, and who voted for whom." width="720">
 
 - Want more to go on? Let everybody give 2 or 3 hints.
+- **Somebody takes forever?** Switch on **Time limit**: 30 seconds for each word and for the vote, or anything from 5 to 300. Whoever is too slow says nothing.
 - **Skip** goes on if somebody has fallen asleep.
 - You as the host don't see the word, so you can show the page on a big screen.
 
@@ -142,7 +143,8 @@ For three players or more. Everybody gets the same secret word, except one. That
 <img src="images/likely.webp" alt="Chloé is the most likely to befriend a ghost, with three votes." width="720">
 
 - **Nobody sees who voted for whom**, not even you.
-- It ends when all guests who are here have voted, or when you tap **And it is…**
+- It ends when all guests who are here have voted, or when you tap **And it is…** If you're playing too, it also waits for your vote.
+- Switch on **Time limit** if it shouldn't wait forever: 30 seconds, or anything from 5 to 300.
 - It's the most fun with questions that people can laugh about themselves.
 - Everybody can vote, also you. To be on the list yourself, switch on **I'm playing too**.
 
@@ -152,6 +154,8 @@ Type two things, or take a pair from LazyFair. Everybody taps a side, and their 
 **Stop! Nobody moves**.
 
 <img src="images/sides.webp" alt="Pizza or tacos: one animal on the one side, four on the other." width="720">
+
+Switch on **Time limit**, and it stops by itself: after 20 seconds, or anything from 5 to 300. Watch them run in the last second.
 
 Many things have a picture: try *cats*, *coffee* or *a day at the beach*.
 
@@ -174,13 +178,18 @@ Many things have a picture: try *cats*, *coffee* or *a day at the beach*.
 
 ### Bingo
 
-Everybody gets a card with 24 numbers from 1 to 75. You draw the numbers, one tap each.
+Everybody gets a card with 24 numbers from 1 to 75. You draw the numbers, one tap each, or let them come by themselves.
 
 1. Choose what makes a bingo: **one line** across, down or diagonal, or **the full card**.
 2. Everybody **crosses out** their numbers. LazyFair doesn't do that for them, so better listen.
 3. Whoever has it taps **Bingo!** You can go on for the second and third place.
 
 <img src="images/bingo.webp" alt="The last number, the winner, and all numbers so far." width="720">
+
+**The numbers come by themselves** is a switch, before the start and also later on. Choose how many seconds are between two numbers: 8, unless you change it, or anything from 2 to 30.
+
+- **Pause** and **Go on** whenever you like.
+- **A bingo pauses it**, so there is time to cheer. So does opening another booth.
 
 LazyFair checks each card, so there are no wrong bingos. People who need equally many numbers share their place. Latecomers get a card, too.
 

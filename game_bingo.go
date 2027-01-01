@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"hash/fnv"
 	"math/bits"
 	"math/rand/v2"
@@ -16,6 +17,10 @@ type Bingo struct {
 	Called  []int
 	Marks   map[string]uint32 // One bit for each field of the card.
 	Winners []BingoWinner
+	Auto    bool  // The numbers come by themselves,
+	Seconds int   // this far apart.
+	OpenAt  int64 // When the last one came,
+	NextAt  int64 // and when the next one does. 0 while it's paused.
 }
 
 type BingoWinner struct {
@@ -26,6 +31,7 @@ type BingoWinner struct {
 const (
 	bingoFree = 12 // The field in the middle.
 	bingoAll  = 1<<25 - 1
+	bingoSlow = 8 // Seconds between two numbers, unless the host changes it.
 )
 
 // bingoLines are the rows, the columns and the two diagonals, as bits.
@@ -76,6 +82,33 @@ func (g *Bingo) won(id string) bool {
 	return slices.ContainsFunc(g.Winners, func(w BingoWinner) bool { return w.ID == id })
 }
 
+// draw takes the next number out of the drum.
+func (g *Bingo) draw() {
+	rest := []int{}
+	for n := 1; n <= 75; n++ {
+		if !slices.Contains(g.Called, n) {
+			rest = append(rest, n)
+		}
+	}
+	g.Called = append(g.Called, rest[rand.IntN(len(rest))])
+	g.run(g.NextAt > 0)
+}
+
+// run starts the time until the next number, or pauses it.
+func (g *Bingo) run(on bool) {
+	g.OpenAt, g.NextAt = 0, 0
+	if on && g.Auto && len(g.Called) < 75 {
+		g.OpenAt, g.NextAt = now(), until(g.Seconds)
+	}
+}
+
+// pace sets how many seconds are between two numbers. With 0, the host draws them.
+func (g *Bingo) pace(seconds int) {
+	if g.Auto = seconds > 0; g.Auto {
+		g.Seconds = min(max(seconds, 2), 30)
+	}
+}
+
 func (g *Bingo) act(r *Room, m *Member, a Action) error {
 	switch a.Do {
 	case "cross":
@@ -99,6 +132,7 @@ func (g *Bingo) act(r *Room, m *Member, a Action) error {
 			return oops("Not yet! Have you crossed out all of them?")
 		}
 		g.Winners = append(g.Winners, BingoWinner{m.ID, len(g.Called)})
+		g.run(false) // Time to cheer.
 		return nil
 	}
 	if !m.Host {
@@ -112,26 +146,33 @@ func (g *Bingo) act(r *Room, m *Member, a Action) error {
 		if len(r.drawable()) == 0 {
 			return oops("Nobody is playing yet.")
 		}
-		*g = Bingo{Phase: "play", Round: g.Round + 1, Full: a.On, Seed: rand.Uint64(), Marks: map[string]uint32{}}
+		*g = Bingo{Phase: "play", Round: g.Round + 1, Full: a.On, Seed: rand.Uint64(), Marks: map[string]uint32{}, Seconds: cmp.Or(g.Seconds, bingoSlow)}
+		g.pace(a.Seconds)
+		g.run(true)
 	case "call":
 		if g.Phase != "play" || a.Round != g.Round || a.N != len(g.Called) || len(g.Called) == 75 {
 			return nil // Also for two taps.
 		}
-		rest := []int{}
-		for n := 1; n <= 75; n++ {
-			if !slices.Contains(g.Called, n) {
-				rest = append(rest, n)
-			}
+		g.draw()
+	case "auto":
+		if g.Phase != "play" || a.Round != g.Round {
+			return nil
 		}
-		g.Called = append(g.Called, rest[rand.IntN(len(rest))])
+		paused := g.Auto && g.NextAt == 0
+		g.pace(a.Seconds)
+		g.run(!paused)
+	case "pause":
+		if g.Phase == "play" && a.Round == g.Round {
+			g.run(!a.On)
+		}
 	case "new":
-		*g = Bingo{Phase: "setup", Round: g.Round + 1, Full: g.Full}
+		*g = Bingo{Phase: "setup", Round: g.Round + 1, Full: g.Full, Auto: g.Auto, Seconds: g.Seconds}
 	}
 	return nil
 }
 
 func (g *Bingo) view(r *Room, m *Member) any {
-	view := map[string]any{"phase": g.Phase, "round": g.Round, "full": g.Full, "pool": r.drawable()}
+	view := map[string]any{"phase": g.Phase, "round": g.Round, "full": g.Full, "pool": r.drawable(), "auto": g.Auto, "seconds": cmp.Or(g.Seconds, bingoSlow), "openAt": g.OpenAt, "endsAt": g.NextAt}
 	if g.Phase == "setup" {
 		return view
 	}
@@ -159,5 +200,12 @@ func (g *Bingo) left(r *Room, id string) {
 	g.Winners = slices.DeleteFunc(g.Winners, func(w BingoWinner) bool { return w.ID == id })
 }
 
-func (g *Bingo) next() int64       { return 0 }
-func (g *Bingo) wake(*Room, int64) {}
+func (g *Bingo) next() int64 { return g.NextAt }
+
+func (g *Bingo) wake(r *Room, at int64) {
+	if r.Game != "bingo" || len(r.conns) == 0 {
+		g.run(false) // Nobody would see the number.
+		return
+	}
+	g.draw()
+}

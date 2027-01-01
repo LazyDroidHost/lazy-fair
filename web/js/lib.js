@@ -227,6 +227,15 @@ export function Countdown({ view }) {
   return html`<div class="timer" role="timer"><div style=${{ transform: `scaleX(${left / all})` }} class=${last <= Math.min(5, all / 2000) ? 'hurry' : ''}></div><b>${all > 120000 ? `${Math.floor(last / 60)}:${String(last % 60).padStart(2, '0')}` : last}</b></div>`;
 }
 
+// Limit is a time limit that the host can switch on. Without it, onChange gets 0.
+export function Limit({ value, usual, children, onChange }) {
+  const [on, turn] = useState(value > 0);
+  const [text, setText] = useState(value || usual);
+  const tell = (on, text) => onChange(on ? Number(text) || usual : 0);
+  return html`<div class="limit"><${Switch} on=${on} onChange=${(on) => { turn(on); tell(on, text); }}>Time limit<//>
+    ${on && html`<label class="inline seconds">${children}<input type="number" inputmode="numeric" min="5" max="300" step="1" value=${text} onInput=${(e) => { setText(e.target.value); tell(on, e.target.value); }} /></label>`}</div>`;
+}
+
 // Playing is for hosts who want to play along. Most of them only run the big screen.
 export const Playing = ({ room }) => html`<${Switch} on=${room.hostPlays} onChange=${(on) => room.act('hostPlays', { on })}>I'm playing too<//>`;
 

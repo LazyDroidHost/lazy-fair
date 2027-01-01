@@ -178,7 +178,7 @@ func (r *Room) game(name string) Game {
 		return r.Odd
 	case "bingo":
 		if r.Bingo == nil {
-			r.Bingo = &Bingo{Phase: "setup"}
+			r.Bingo = &Bingo{Phase: "setup", Seconds: bingoSlow}
 		}
 		return r.Bingo
 	case "tug":
@@ -272,6 +272,15 @@ func (r *Room) guests() []*Member {
 	return slices.DeleteFunc(slices.Clone(r.Members), func(m *Member) bool { return m.Host })
 }
 
+// expected is everybody that a vote waits for. The host often only runs the big screen, so nobody waits for them, unless they play.
+func (r *Room) expected() []*Member {
+	people := r.guests()
+	if r.HostPlays {
+		people = append(people, r.host())
+	}
+	return people
+}
+
 // inDraws says if somebody takes part when names are drawn.
 func (r *Room) inDraws(m *Member) bool { return !m.Out && (!m.Host || r.HostPlays) }
 
@@ -300,6 +309,25 @@ func (r *Room) those(are func(id string) bool) []string {
 func (r *Room) waitsFor(people []*Member, done func(id string) bool) bool {
 	return slices.ContainsFunc(people, func(m *Member) bool { return !done(m.ID) && r.online(m) })
 }
+
+// limit is a time limit in seconds that the host can leave out. Then it's 0.
+func limit(seconds int) int {
+	if seconds <= 0 {
+		return 0
+	}
+	return min(max(seconds, 5), 300)
+}
+
+// until is when a limit that starts now is over, or 0 without one.
+func until(seconds int) int64 {
+	if seconds == 0 {
+		return 0
+	}
+	return now() + int64(seconds)*1000
+}
+
+// votesLate is for votes and words that were on their way when the time ended.
+const votesLate = 400
 
 func (r *Room) host() *Member {
 	for _, m := range r.Members {

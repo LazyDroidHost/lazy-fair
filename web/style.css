@@ -105,6 +105,9 @@ details h3 { margin: 18px 0 8px; }
 label { font-weight: 800; display: grid; gap: 6px; }
 label.seconds { white-space: nowrap; }
 label.seconds input { width: 7em; }
+.limit label.seconds { white-space: normal; max-width: 100%; }
+.limit label.seconds input { width: 5.6em; flex: none; }
+.limit { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 10px; }
 label.inline { display: flex; align-items: center; gap: 10px; }
 input, textarea, select { width: 100%; border: 3px solid var(--line); border-radius: 16px; padding: 11px 14px; background: #fff; font-weight: 700; min-width: 0; }
 input::placeholder, textarea::placeholder { color: #8c7a9e; font-weight: 600; opacity: 1; }
@@ -419,6 +422,7 @@ button.spin:disabled { color: #8d6a00; }
 /* Closest guess */
 .huge { font: 400 clamp(2.4rem, 11vw, 4.6rem)/1.1 var(--head); overflow-wrap: anywhere; color: var(--pop); }
 .rolling { font-variant-numeric: tabular-nums; opacity: .75; }
+.huge.word { font-size: clamp(1.8rem, 9.4vw, 4.6rem); } /* Room for "photographer". */
 input.huge { text-align: center; font-size: clamp(2rem, 9vw, 3.2rem); }
 .secret { display: flex; gap: 10px; }
 .secret input { font: 400 1.5rem var(--head); }
@@ -452,6 +456,7 @@ select { -webkit-appearance: none; appearance: none; padding-right: 40px; backgr
 .timer { position: relative; height: 40px; background: rgba(255, 253, 248, .65); border-radius: 99px; overflow: hidden; }
 .timer div { position: absolute; inset: 0; background: var(--gold); transform-origin: left; transition: transform .1s linear; }
 .timer .hurry { background: #ff8a80; }
+.timer.soon { height: 12px; }
 .timer b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 1.3rem var(--head); }
 .podium { display: flex; justify-content: center; align-items: end; gap: 10px; padding-top: 20px; }
 .step { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; flex: 0 1 200px; min-width: 0; text-align: center; gap: 4px; }
@@ -564,7 +569,11 @@ label.full { width: 100%; }
 .ball.tiny { --size: 58px; box-shadow: none; }
 .ball.tiny small { display: none; }
 .bigball { display: inline-block; }
-.lately { gap: 8px; }
+.caller { justify-items: center; text-align: center; }
+.lately { display: flex; justify-content: center; gap: 8px; }
+.caller .soon { width: 100%; background: #f3ecfa; }
+.withcard .caller, .withcard .pace { grid-column: 1; }
+.withcard .mycard { grid-column: 2; grid-row: 1 / span 2; }
 .mycard { display: grid; gap: 16px; }
 .bingocard { justify-self: center; width: min(100%, 480px); background: var(--paper); border-radius: 26px; padding: clamp(10px, 3vw, 18px); box-shadow: 0 7px 0 rgba(51, 24, 74, .16); display: grid; gap: 8px; }
 .heads, .cells { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(4px, 1.4vw, 8px); }
@@ -576,7 +585,7 @@ label.full { width: 100%; }
 .ready-now { animation: throb .7s ease-in-out infinite; }
 .board { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; margin-top: 14px; }
 .board span { background: #f3ecfa; border-radius: 8px; text-align: center; font-weight: 800; padding: 4px 0; color: #77658a; }
-.board [class] { background: var(--c); color: #fff; }
+.board [class^="b"] { background: var(--c); color: #fff; }
 
 /* Tug of war */
 .teams { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
@@ -638,6 +647,7 @@ label.full { width: 100%; }
 }
 @media (max-width: 800px) {
   .hero, .lobby, .wheelSide, .doodle, .bingo.withcard { grid-template-columns: minmax(0, 1fr); }
+  .withcard .mycard { grid-column: 1; grid-row: 2; }
   .ferris { width: min(86%, 360px); }
   .booths { grid-template-columns: 1fr 1fr; gap: 22px 18px; }
   .booth { padding: 0 8px 16px; }
@@ -729,6 +739,8 @@ label.full { width: 100%; }
   .ball { --size: 132px; }
   .ball.tiny { --size: 46px; }
   .caller { gap: 10px; }
+  .bingo { gap: 14px; }
+  .mycard { gap: 12px; }
   .board { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .teams { gap: 10px; }
   .team { padding-inline: 8px; }
@@ -757,6 +769,7 @@ label.full { width: 100%; }
 }
 
 @media (max-width: 350px) {
+  .sideBtn { font-size: .95rem; padding-inline: 3px; }
   .ranking li { column-gap: 5px; padding-inline: 7px 9px; }
   .ranking li > img:nth-child(2) { width: 28px; }
   .ranking .name { font-size: .86rem; }
@@ -767,6 +780,23 @@ label.full { width: 100%; }
   .bar .chip { padding-inline: 9px; }
   .bar .codechip img { display: none; }
   .wares img { width: 42px; }
+}
+
+/* The card and the newest number belong together, so the number stays in sight. */
+@media (max-width: 800px) and (min-height: 501px) {
+  .withcard .caller { position: sticky; top: calc(max(8px, env(safe-area-inset-top)) + 54px); z-index: 4; padding: 10px 14px; gap: 4px 14px; }
+  .withcard .caller:not(.first) { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .withcard .ball { --size: 84px; box-shadow: inset 0 calc(var(--size) * -.06) 0 rgba(0, 0, 0, .16); }
+  .withcard .ball.tiny { --size: 38px; box-shadow: none; }
+  .withcard .caller:not(.first) .newest { grid-row: 1 / span 3; line-height: 0; }
+  .withcard .lately { gap: 5px; }
+  .withcard .lately .ball:nth-child(n+4) { display: none; }
+  .withcard .caller .btn { padding: .5em 1em; font-size: 1.1rem; }
+  .withcard .caller .soon { grid-column: 1 / -1; }
+  .cells button, .freebie { aspect-ratio: 1 / .84; }
+  .freebie img { width: auto; height: 76%; }
+  .stamp { inset: 6% 13%; }
+  .heads b { line-height: 1.25; }
 }
 
 /* A phone on its side: what you have to tap should be in sight without scrolling. */
@@ -812,6 +842,7 @@ label.full { width: 100%; }
   .easel:has(.paints) { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
   .doodle:has(.paints) { grid-template-columns: minmax(0, 1fr); }
   .bingo.withcard { grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); }
+  .withcard .mycard { grid-column: 2; grid-row: 1 / span 2; }
   .ball { --size: 96px; }
   .ball.tiny { --size: 40px; }
   .bingocard { width: min(100%, 300px); padding: 8px; gap: 4px; }

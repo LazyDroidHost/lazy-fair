@@ -4,16 +4,19 @@ import "slices"
 
 // Sides asks: this or that? Everybody runs to one side, and all can see it.
 type Sides struct {
-	Phase string // setup, open, done
-	Round int
-	This  string
-	That  string
-	Picks map[string]int // 0 is this, 1 is that.
+	Phase   string // setup, open, done
+	Round   int
+	This    string
+	That    string
+	Picks   map[string]int // 0 is this, 1 is that.
+	Seconds int            // To choose, or 0 until the host stops it.
+	OpenAt  int64
+	EndsAt  int64
 }
 
 func (g *Sides) act(r *Room, m *Member, a Action) error {
 	if a.Do == "pick" {
-		if g.Phase == "open" && a.Round == g.Round && (a.N == 0 || a.N == 1) {
+		if g.Phase == "open" && a.Round == g.Round && (a.N == 0 || a.N == 1) && (g.EndsAt == 0 || a.at <= g.EndsAt) {
 			g.Picks[m.ID] = a.N
 		}
 		return nil
@@ -30,19 +33,20 @@ func (g *Sides) act(r *Room, m *Member, a Action) error {
 		if this == "" || that == "" {
 			return oops("Please type both sides.")
 		}
-		*g = Sides{Phase: "open", Round: g.Round + 1, This: this, That: that, Picks: map[string]int{}}
+		*g = Sides{Phase: "open", Round: g.Round + 1, This: this, That: that, Picks: map[string]int{}, Seconds: limit(a.Seconds), OpenAt: now()}
+		g.EndsAt = until(g.Seconds)
 	case "reveal":
 		if g.Phase == "open" && a.Round == g.Round {
 			g.Phase = "done"
 		}
 	case "new":
-		*g = Sides{Phase: "setup", Round: g.Round + 1}
+		*g = Sides{Phase: "setup", Round: g.Round + 1, Seconds: g.Seconds}
 	}
 	return nil
 }
 
 func (g *Sides) view(r *Room, m *Member) any {
-	view := map[string]any{"phase": g.Phase, "round": g.Round}
+	view := map[string]any{"phase": g.Phase, "round": g.Round, "seconds": g.Seconds, "openAt": g.OpenAt, "endsAt": g.EndsAt}
 	if g.Phase != "setup" {
 		view["this"], view["that"], view["picks"] = g.This, g.That, g.Picks
 	}
@@ -50,8 +54,15 @@ func (g *Sides) view(r *Room, m *Member) any {
 }
 
 func (g *Sides) left(r *Room, id string) { delete(g.Picks, id) }
-func (g *Sides) next() int64             { return 0 }
-func (g *Sides) wake(*Room, int64)       {}
+
+func (g *Sides) next() int64 {
+	if g.Phase == "open" && g.EndsAt > 0 {
+		return g.EndsAt + votesLate
+	}
+	return 0
+}
+
+func (g *Sides) wake(*Room, int64) { g.Phase = "done" }
 
 // Likely asks who is most likely to do something. Everybody votes for a person, and only the number of votes is ever shown.
 type Likely struct {
@@ -59,16 +70,18 @@ type Likely struct {
 	Round    int
 	Question string
 	Votes    map[string]string
+	Seconds  int // To vote, or 0 until all have.
+	OpenAt   int64
+	EndsAt   int64
 }
 
 func (g *Likely) act(r *Room, m *Member, a Action) error {
 	if a.Do == "vote" {
-		if g.Phase != "open" || a.Round != g.Round || !slices.Contains(r.drawable(), a.ID) {
+		if g.Phase != "open" || a.Round != g.Round || !slices.Contains(r.drawable(), a.ID) || g.EndsAt > 0 && a.at > g.EndsAt {
 			return nil
 		}
 		g.Votes[m.ID] = a.ID
-		// The host often only runs the big screen, so nobody waits for them.
-		if !r.waitsFor(r.guests(), func(id string) bool { return g.Votes[id] != "" }) {
+		if !r.waitsFor(r.expected(), func(id string) bool { return g.Votes[id] != "" }) {
 			g.Phase = "done"
 		}
 		return nil
@@ -88,7 +101,8 @@ func (g *Likely) act(r *Room, m *Member, a Action) error {
 		if len(r.drawable()) < 2 {
 			return oops("There have to be at least two people to choose from.")
 		}
-		*g = Likely{Phase: "open", Round: g.Round + 1, Question: question, Votes: map[string]string{}}
+		*g = Likely{Phase: "open", Round: g.Round + 1, Question: question, Votes: map[string]string{}, Seconds: limit(a.Seconds), OpenAt: now()}
+		g.EndsAt = until(g.Seconds)
 	case "reveal":
 		if g.Phase != "open" || a.Round != g.Round {
 			return nil
@@ -98,13 +112,13 @@ func (g *Likely) act(r *Room, m *Member, a Action) error {
 		}
 		g.Phase = "done"
 	case "new":
-		*g = Likely{Phase: "setup", Round: g.Round + 1}
+		*g = Likely{Phase: "setup", Round: g.Round + 1, Seconds: g.Seconds}
 	}
 	return nil
 }
 
 func (g *Likely) view(r *Room, m *Member) any {
-	view := map[string]any{"phase": g.Phase, "round": g.Round, "pool": r.drawable()}
+	view := map[string]any{"phase": g.Phase, "round": g.Round, "pool": r.drawable(), "seconds": g.Seconds, "openAt": g.OpenAt, "endsAt": g.EndsAt}
 	if g.Phase == "setup" {
 		return view
 	}
@@ -128,5 +142,12 @@ func (g *Likely) left(r *Room, id string) {
 		}
 	}
 }
-func (g *Likely) next() int64       { return 0 }
-func (g *Likely) wake(*Room, int64) {}
+
+func (g *Likely) next() int64 {
+	if g.Phase == "open" && g.EndsAt > 0 {
+		return g.EndsAt + votesLate
+	}
+	return 0
+}
+
+func (g *Likely) wake(*Room, int64) { g.Phase = "done" }

@@ -20,6 +20,9 @@ type Odd struct {
 	Said    []Said
 	Votes   map[string]string
 	Used    []string
+	Seconds int // For each hint, and then for the vote. 0 is as long as they like.
+	OpenAt  int64
+	EndsAt  int64
 }
 
 type Said struct {
@@ -41,18 +44,27 @@ func (g *Odd) caught() bool {
 	return counts[g.Odd] > 0
 }
 
+// turn starts the time of whoever is next, or the vote after the last hint.
+func (g *Odd) turn() {
+	if len(g.Queue) == 0 {
+		g.Phase = "vote"
+	}
+	g.OpenAt, g.EndsAt = now(), until(g.Seconds)
+}
+
 // said ends the turn of whoever is next.
 func (g *Odd) said(text string) {
 	g.Said = append(g.Said, Said{g.Queue[0], text})
-	if g.Queue = g.Queue[1:]; len(g.Queue) == 0 {
-		g.Phase = "vote"
-	}
+	g.Queue = g.Queue[1:]
+	g.turn()
 }
+
+func (g *Odd) late(a Action) bool { return g.EndsAt > 0 && a.at > g.EndsAt }
 
 func (g *Odd) act(r *Room, m *Member, a Action) error {
 	switch a.Do {
 	case "hint":
-		if g.Phase != "hints" || a.Round != g.Round || g.Queue[0] != m.ID {
+		if g.Phase != "hints" || a.Round != g.Round || g.Queue[0] != m.ID || g.late(a) {
 			return nil
 		}
 		text := tidy(a.Text, 24)
@@ -72,7 +84,7 @@ func (g *Odd) act(r *Room, m *Member, a Action) error {
 		g.said(text)
 		return nil
 	case "vote":
-		if g.Phase != "vote" || a.Round != g.Round || a.ID == m.ID || !slices.Contains(g.Players, m.ID) || !slices.Contains(g.Players, a.ID) {
+		if g.Phase != "vote" || a.Round != g.Round || g.late(a) || a.ID == m.ID || !slices.Contains(g.Players, m.ID) || !slices.Contains(g.Players, a.ID) {
 			return nil
 		}
 		g.Votes[m.ID] = a.ID
@@ -121,8 +133,9 @@ func (g *Odd) act(r *Room, m *Member, a Action) error {
 		for range g.Hints {
 			g.Queue = append(g.Queue, line...)
 		}
-		g.Phase = "hints"
+		g.Phase, g.Seconds = "hints", limit(a.Seconds)
 		g.Round++
+		g.turn()
 	case "skip":
 		if g.Phase == "hints" && a.Round == g.Round && a.ID == g.Queue[0] {
 			g.said("")
@@ -132,13 +145,13 @@ func (g *Odd) act(r *Room, m *Member, a Action) error {
 			g.Phase = "done"
 		}
 	case "new":
-		*g = Odd{Phase: "setup", Round: g.Round + 1, Hints: g.Hints, Used: g.Used}
+		*g = Odd{Phase: "setup", Round: g.Round + 1, Hints: g.Hints, Used: g.Used, Seconds: g.Seconds}
 	}
 	return nil
 }
 
 func (g *Odd) view(r *Room, m *Member) any {
-	view := map[string]any{"phase": g.Phase, "round": g.Round, "hints": g.Hints, "pool": r.drawable(), "done": []string{}}
+	view := map[string]any{"phase": g.Phase, "round": g.Round, "hints": g.Hints, "pool": r.drawable(), "done": []string{}, "seconds": g.Seconds, "openAt": g.OpenAt, "endsAt": g.EndsAt}
 	if g.Phase == "setup" {
 		return view
 	}
@@ -159,6 +172,7 @@ func (g *Odd) view(r *Room, m *Member) any {
 }
 
 func (g *Odd) left(r *Room, id string) {
+	theirs := len(g.Queue) > 0 && g.Queue[0] == id
 	g.Players, g.Queue = without(g.Players, id), without(g.Queue, id)
 	g.Said = slices.DeleteFunc(g.Said, func(s Said) bool { return s.ID == id })
 	delete(g.Votes, id)
@@ -172,10 +186,22 @@ func (g *Odd) left(r *Room, id string) {
 	}
 	if id == g.Odd || len(g.Players) < 2 {
 		g.Phase, g.Gone = "done", id == g.Odd
-	} else if g.Phase == "hints" && len(g.Queue) == 0 {
-		g.Phase = "vote"
+	} else if theirs {
+		g.turn()
 	}
 }
 
-func (g *Odd) next() int64       { return 0 }
-func (g *Odd) wake(*Room, int64) {}
+func (g *Odd) next() int64 {
+	if (g.Phase == "hints" || g.Phase == "vote") && g.EndsAt > 0 {
+		return g.EndsAt + votesLate
+	}
+	return 0
+}
+
+func (g *Odd) wake(*Room, int64) {
+	if g.Phase == "hints" {
+		g.said("")
+	} else {
+		g.Phase = "done"
+	}
+}

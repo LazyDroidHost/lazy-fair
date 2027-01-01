@@ -111,7 +111,7 @@ function look() {
     if (text && parseFloat(getComputedStyle(e).fontSize) < 11.5) wrong.push(`tiny text: ${name(e)}`);
     if (e.matches('button, a.btn, input, select, textarea') && (at.height < 38 || at.width < 38) && !e.matches('input[type=radio]')) wrong.push(`hard to hit: ${name(e)} ${Math.round(at.width)} x ${Math.round(at.height)}`);
   }
-  const taps = seen.filter((e) => e.matches('.btn, .chip, .close, .stepper button, .judge button, .answer, .weapon, .picker, input, textarea, .someone') && !e.closest('.bar'));
+  const taps = seen.filter((e) => e.matches('.btn, .chip, .close, .stepper button, .judge button, .answer, .weapon, .picker, input, textarea, .someone') && !e.closest('.bar, .withcard .caller')); // Those two stay on top while the page moves below them.
   taps.forEach((a, i) => taps.slice(i + 1).forEach((b) => {
     if (a.contains(b) || b.contains(a)) return;
     const p = box(a), q = box(b);
@@ -119,6 +119,11 @@ function look() {
   }));
   for (const one of scope.querySelectorAll('.booth:not(:hover)')) {
     if (['.wares', '.awning', '.wares img:nth-child(2)'].some((part) => Math.abs(middle(one.querySelector(part)) - middle(one)) > 0.6)) wrong.push(`not in the middle of the booth: ${one.dataset.game}`);
+  }
+  for (const e of scope.querySelectorAll('.huge.word')) { // The longest secret word.
+    const before = e.firstChild.data, line = (word) => { e.firstChild.data = word; return box(e).height; };
+    if (line('photographer') > line('a') + 1) wrong.push("the longest word doesn't fit into a line");
+    e.firstChild.data = before;
   }
   for (const e of scope.querySelectorAll('b.code')) { // Codes are random, so this takes the widest one that there can be.
     const before = [e.firstChild.data, e.style.getPropertyValue('--em')];
@@ -648,6 +653,18 @@ const tests = {
     await shot(g[0], 'sides-done-phone');
     await btn(host, 'Next pair').click();
     await btn(host, 'Another pair').click();
+    await host.getByText('Time limit').click();
+    await host.getByLabel('This', { exact: true }).fill('Speak every language'); // The longest words.
+    await host.getByLabel('or that').fill('Play every instrument');
+    await host.getByLabel('Seconds to choose').fill('5');
+    await shot(host, 'sides-limit');
+    await btn(host, 'Choose your side!').click();
+    await g[0].locator('.timer').waitFor();
+    await g[0].locator('.sideBtn').first().click();
+    await shot(g[0], 'sides-limit-phone');
+    await g[0].locator('.field.done').waitFor(); // Nobody has to stop it.
+    await btn(host, 'Next pair').click();
+    if (await host.getByLabel('Seconds to choose').inputValue() !== '5') problems.push('This or That forgets the time limit');
   },
 
   async likely() {
@@ -677,6 +694,18 @@ const tests = {
     await host.locator('.several').waitFor();
     await wait(700);
     await shot(host, 'likely-two');
+    await btn(host, 'Next question').click(); // A host who plays is waited for, but only until the time is over.
+    await host.getByText("I'm playing too").click();
+    await host.getByText('Time limit').click();
+    await host.getByLabel('Seconds to vote').fill('7');
+    await shot(host, 'likely-limit');
+    await btn(host, 'Ask everybody').click();
+    await Promise.all(g.map((page) => page.locator('.picker').nth(0).click()));
+    await host.getByText('4 votes so far').waitFor();
+    await wait(600);
+    await shot(g[0], 'likely-limit-phone');
+    if (!await host.locator('.timer').count()) problems.push("Who's Most Likely doesn't wait for a host who plays");
+    await host.getByText("It's you!").waitFor();
   },
 
   async lies() {
@@ -708,6 +737,7 @@ const tests = {
       await g[others[1]].getByText('Fooled! That one is true.').waitFor();
       await g[who].getByText('You fooled 1 person! +1').waitFor();
       await wait(1200);
+      await g[who].getByText('That was you!').waitFor();
       if (!turn) { await shot(host, 'lies'); await shot(g[others[0]], 'lies-found-phone'); await btn(host, 'Next person').click(); await host.getByText('Which one is a lie').waitFor(); }
     }
     await shot(g[2], 'lies-late-phone'); // Can still write now.
@@ -750,6 +780,21 @@ const tests = {
     await shot(g[odd], 'odd-caught-phone');
     await btn(host, 'Next round').click();
     await g[0].locator('.secretcard').waitFor();
+    if (await g[0].locator('.timer').count()) problems.push('Odd One Out has a time limit that nobody wanted');
+    await btn(host, 'Start over').click();
+    await host.getByText('Time limit').click();
+    await host.getByLabel('Seconds for each word').fill('5');
+    await shot(host, 'odd-limit');
+    await btn(host, 'Hand out the words').click();
+    await Promise.all([host, ...g].map((page) => page.locator('.timer').waitFor()));
+    await shot(host, 'odd-limit-hints');
+    await Promise.all(g.map(async (page) => { if (await page.getByLabel('Your turn! One word, please').count()) await shot(page, 'odd-limit-phone'); }));
+    await host.getByText('said nothing').first().waitFor(); // Nobody has to skip anybody.
+    for (let i = 1; i < 4; i++) await host.getByRole('button', { name: /^Skip/ }).click();
+    await g[0].getByText('Who is the odd one out?').waitFor();
+    await host.getByText('And nobody noticed!').waitFor();
+    await btn(host, 'Next round').click();
+    await g[0].locator('.timer').waitFor(); // The limit stays.
   },
 
   async bingo() {
@@ -773,6 +818,15 @@ const tests = {
         await page.locator('.cells [aria-pressed="true"]', { hasText: String(n) }).first().waitFor();
         if (won < 0 && await btn(page, 'Bingo!').count()) won = i;
       }
+      if (calls === 7) for (const [width, height] of [[390, 664], [360, 640], [430, 800]]) { // The newest number and the whole card, on phones with the bars of the browser.
+        await g[0].setViewportSize({ width, height });
+        await g[0].locator('.mycard').evaluate((e) => e.scrollIntoView({ block: 'end', behavior: 'instant' }));
+        await wait(200);
+        const [ball, top, bottom] = await g[0].evaluate(() => { const at = (s) => document.querySelector(s).getBoundingClientRect(); return [at('.bigball').top - at('.bar').bottom, at('.cells').top - at('.caller').bottom, innerHeight - at('.cells').bottom]; });
+        if (ball < -8 || top < -1 || bottom < 0) problems.push(`bingo, ${width} x ${height}: the number and the card don't fit together: ${[ball, top, bottom].map(Math.round)}`);
+        await g[0].screenshot({ path: join(shots, `bingo-fits-${width}.png`) });
+        await g[0].setViewportSize(PHONE);
+      }
       if (calls === 12) { await shot(g[0], 'bingo-phone'); await shot(host, 'bingo-middle'); }
     }
     await shot(g[won], 'bingo-ready-phone');
@@ -781,6 +835,8 @@ const tests = {
     await wait(1200);
     await shot(host, 'bingo');
     await shot(g[won], 'bingo-won-phone');
+    const [white, called] = await host.evaluate(() => [[...document.querySelectorAll('.board span')].filter((e) => getComputedStyle(e).color === 'rgb(255, 255, 255)').length, parseInt(document.querySelector('.caller .small').textContent)]);
+    if (white !== called) problems.push(`the board shows ${white} of ${called} numbers as drawn`);
     await host.getByRole('button', { name: 'All booths' }).click(); // And with a card for the host.
     await booth(host, 'Bingo');
     await btn(host, 'Start over').click();
@@ -791,6 +847,25 @@ const tests = {
     await btn(host, 'Draw a number').click();
     await wait(600);
     await shot(host, 'bingo-host-plays');
+    await host.getByText('The numbers come by themselves').click();
+    for (let i = 8; i > 3; i--) { await host.getByLabel('Seconds between two numbers').getByLabel('Less').click(); await host.getByLabel('Seconds between two numbers').getByText(String(i - 1), { exact: true }).waitFor(); }
+    await g[0].getByText('3 numbers so far.').waitFor(); // Nobody has tapped for them.
+    await shot(host, 'bingo-auto');
+    await shot(g[0], 'bingo-auto-phone');
+    await btn(host, 'Pause').click();
+    await g[0].getByText('Paused.').waitFor();
+    await host.getByText('Paused.').waitFor();
+    const before = await host.locator('.caller .small').textContent();
+    await wait(3600);
+    if (await host.locator('.caller .small').textContent() !== before) problems.push('bingo goes on during a pause');
+    await shot(host, 'bingo-paused');
+    await btn(host, 'Go on').click();
+    await btn(host, 'Pause').waitFor();
+    await host.getByText('The numbers come by themselves').click();
+    await btn(host, 'Next number').click();
+    await btn(host, 'Start over').click();
+    await host.getByText('The numbers come by themselves').click();
+    await shot(host, 'bingo-auto-setup');
   },
 
   async tug() {

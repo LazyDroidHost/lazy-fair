@@ -211,6 +211,80 @@ func TestSidesAndLikely(t *testing.T) {
 	want(t, "counts", fmt.Sprint(p.view(0)["counts"]), fmt.Sprint(map[string]any{p.id(2): 2.0, p.id(1): 1.0}))
 	p.do(0, Action{Do: "kick", ID: p.id(2)})
 	want(t, "votes after the winner has left", len(g.Votes), 1)
+
+	// A host who plays is waited for, too.
+	p.do(0, Action{Do: "hostPlays", On: true})
+	p.do(0, Action{Do: "new"})
+	p.do(0, Action{Do: "start", Text: "become a pirate", Round: g.Round})
+	want(t, "time without a limit", g.next(), int64(0))
+	vote(1, 0)
+	vote(2, 0)
+	want(t, "phase while a host who plays is missing", g.Phase, "open")
+	vote(0, 1)
+	want(t, "phase when the host has voted, too", g.Phase, "done")
+}
+
+func TestLimits(t *testing.T) {
+	p := newPlay(t, "likely", 3)
+	l := p.room.Likely
+	p.do(0, Action{Do: "start", Text: "become a pirate", Seconds: 1})
+	want(t, "the shortest limit", l.Seconds, 5)
+	p.try(1, Action{Do: "vote", ID: p.id(2), Round: l.Round})
+	p.try(2, Action{Do: "vote", ID: p.id(2), Round: l.Round, at: l.EndsAt + 1})
+	want(t, "votes that are too late", len(l.Votes), 1)
+	p.wakeAt(l.EndsAt + 100)
+	want(t, "phase while votes are on their way", l.Phase, "open")
+	p.wakeAt(l.EndsAt + votesLate)
+	want(t, "phase after the time", l.Phase, "done")
+	p.do(0, Action{Do: "new"})
+	want(t, "limit that stays", p.view(0)["seconds"], any(5.0))
+
+	p.do(0, Action{Do: "goto", Game: "sides"})
+	s := p.room.Sides
+	p.do(0, Action{Do: "start", Text: "Cats", Value: "Dogs", Seconds: 999})
+	want(t, "the longest limit", s.EndsAt-s.OpenAt, int64(300_000))
+	p.do(1, Action{Do: "pick", N: 1, Round: s.Round, at: s.EndsAt})
+	p.do(2, Action{Do: "pick", N: 1, Round: s.Round, at: s.EndsAt + 1})
+	want(t, "picks", len(s.Picks), 1)
+	p.wakeAt(s.EndsAt + votesLate)
+	want(t, "phase after the time", s.Phase, "done")
+	p.do(0, Action{Do: "new"})
+	p.do(0, Action{Do: "start", Text: "Cats", Value: "Dogs", Round: s.Round})
+	want(t, "time without a limit", s.next(), int64(0))
+
+	p.do(0, Action{Do: "goto", Game: "odd"})
+	o := p.room.Odd
+	p.do(0, Action{Do: "start", Seconds: 20})
+	first := o.Queue[0]
+	p.do(p.index(first), Action{Do: "hint", Text: "late", Round: o.Round, at: o.EndsAt + 1})
+	want(t, "hints that are too late", len(o.Said), 0)
+	p.wakeAt(o.EndsAt + votesLate)
+	want(t, "hint of whoever was too slow", fmt.Sprint(o.Said), fmt.Sprint([]Said{{first, ""}}))
+	want(t, "time for the next one", o.EndsAt, p.at+20_000)
+	p.at += 5000
+	p.do(p.index(o.Queue[0]), Action{Do: "hint", Text: "quick", Round: o.Round})
+	want(t, "time for the next one", o.EndsAt, p.at+20_000)
+	p.wakeAt(o.EndsAt + votesLate)
+	want(t, "phase after the last hint", o.Phase, "vote")
+	want(t, "time for the vote", o.EndsAt, p.at+20_000)
+	p.do(1, Action{Do: "vote", ID: p.id(2), Round: o.Round, at: o.EndsAt + 1})
+	want(t, "votes that are too late", len(o.Votes), 0)
+	p.wakeAt(o.EndsAt + votesLate)
+	want(t, "phase after the time", o.Phase, "done")
+	want(t, "caught without votes", o.caught(), false)
+
+	p.room.join("Guest 4", "owl")
+	p.room.conns[&conn{room: p.room, member: p.room.Members[4], dirty: make(chan struct{}, 1), quick: make(chan struct{}, 1), out: make(chan []byte, 32)}] = true
+	p.do(0, Action{Do: "start", Seconds: 20, Round: o.Round})
+	o.Odd = o.Queue[3]
+	p.at += 5000
+	ends := o.EndsAt
+	p.do(0, Action{Do: "kick", ID: o.Queue[1]})
+	want(t, "time after somebody else has left", o.EndsAt, ends)
+	p.do(0, Action{Do: "kick", ID: o.Queue[0]})
+	want(t, "time after whoever was next has left", o.EndsAt, p.at+20_000)
+	p.do(0, Action{Do: "new"})
+	want(t, "limit that stays", o.Seconds, 20)
 }
 
 func TestLies(t *testing.T) {
@@ -381,6 +455,67 @@ func TestBingo(t *testing.T) {
 	want(t, "missing for a full card", g.missing(0), 24)
 	want(t, "missing on a full card", g.missing(bingoAll), 0)
 	want(t, "lines", len(bingoLines), 12)
+}
+
+func TestBingoAuto(t *testing.T) {
+	p := newPlay(t, "bingo", 2)
+	g := p.room.Bingo
+	want(t, "seconds between two numbers", p.view(0)["seconds"], any(8.0))
+	p.do(0, Action{Do: "start"})
+	want(t, "time when the host draws", g.next(), int64(0))
+	p.do(1, Action{Do: "auto", Seconds: 5, Round: g.Round})
+	want(t, "auto after a guest wants it", g.Auto, false)
+	p.do(0, Action{Do: "auto", Seconds: 5, Round: g.Round})
+	want(t, "time for the first number", g.NextAt, p.at+5000)
+	p.wakeAt(g.NextAt)
+	p.wakeAt(g.NextAt)
+	want(t, "numbers", len(g.Called), 2)
+	p.at += 1000
+	p.do(0, Action{Do: "call", N: 2, Round: g.Round})
+	want(t, "time after the host has drawn one", g.NextAt, p.at+5000)
+	p.do(0, Action{Do: "pause", On: true, Round: g.Round})
+	want(t, "time while it's paused", g.next(), int64(0))
+	p.do(0, Action{Do: "auto", Seconds: 99, Round: g.Round})
+	want(t, "the longest time", g.Seconds, 30)
+	want(t, "time after changing it while it's paused", g.next(), int64(0))
+	p.do(0, Action{Do: "call", N: 3, Round: g.Round})
+	want(t, "time after a number while it's paused", g.next(), int64(0))
+	p.do(0, Action{Do: "pause", Round: g.Round})
+	want(t, "time after the pause", g.NextAt, p.at+30_000)
+
+	// A bingo pauses it.
+	g.Called = slices.Clone(g.card(p.id(1))[:5])
+	for _, n := range g.Called {
+		p.do(1, Action{Do: "cross", N: n, Round: g.Round})
+	}
+	p.do(1, Action{Do: "bingo", Round: g.Round})
+	want(t, "time after a bingo", g.next(), int64(0))
+	want(t, "auto after a bingo", g.Auto, true)
+
+	// Nobody sees a number while another booth is open.
+	p.do(0, Action{Do: "pause", Round: g.Round})
+	p.do(0, Action{Do: "goto", Game: "wheel"})
+	p.wakeAt(g.NextAt)
+	want(t, "numbers while another booth is open", len(g.Called), 5)
+	want(t, "time while another booth is open", g.next(), int64(0))
+	p.do(0, Action{Do: "goto", Game: "bingo"})
+	p.do(0, Action{Do: "pause", Round: g.Round})
+	for g.NextAt > 0 {
+		p.wakeAt(g.NextAt)
+	}
+	want(t, "numbers in the end", len(g.Called), 75)
+	p.do(0, Action{Do: "pause", Round: g.Round})
+	p.do(0, Action{Do: "auto", Seconds: 3, Round: g.Round})
+	want(t, "time after the last number", g.next(), int64(0))
+
+	p.do(0, Action{Do: "new"})
+	want(t, "auto that stays", p.view(0)["auto"], any(true))
+	want(t, "seconds that stay", p.view(0)["seconds"], any(3.0))
+	p.do(0, Action{Do: "start", Seconds: 1, Round: g.Round})
+	want(t, "the shortest time", g.NextAt, p.at+2000)
+	p.do(0, Action{Do: "auto", Round: g.Round})
+	want(t, "time after switching it off", g.next(), int64(0))
+	want(t, "seconds after switching it off", g.Seconds, 2)
 }
 
 func TestTug(t *testing.T) {

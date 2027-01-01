@@ -48,7 +48,7 @@ export function Lies({ room }) {
 
   const who = room.who(view.who);
   const may = view.phase === 'guess' && plays && !mine;
-  return html`<div class="speaker"><${Face} who=${who} size="110" class="bob" data-hop=${who.id} /><h2>${mine ? 'They are looking at yours!' : show ? `That was ${who.name}` : `Which one is a lie, ${who.name}?`}</h2></div>
+  return html`<div class="speaker"><${Face} who=${who} size="110" class="bob" data-hop=${who.id} /><h2>${show ? (mine ? 'That was you!' : `That was ${who.name}`) : mine ? 'They are looking at yours!' : `Which one is a lie, ${who.name}?`}</h2></div>
     ${!show && html`<${Countdown} view=${view} key=${view.round} />`}
     <div class="choices three-of">${view.lines.map((line, i) => {
       const voters = show ? room.people.filter((p) => view.votes[p.id] === i) : [];
