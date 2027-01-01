@@ -29,7 +29,10 @@ function Paper({ room, drawing }) {
       board.fillRect(0, 0, 1000, 750);
     }
     for (const ink of news.ink) { if (!own.current.delete(ink.k) || !news.from) stroke(board, ink); }
-    if (!news.from) own.current.forEach((ink) => stroke(board, ink)); // What the server doesn't have yet.
+    if (!news.from) { // What the server doesn't have yet, and what isn't even sent.
+      own.current.forEach((ink) => stroke(board, ink));
+      if (line.current) stroke(board, { c: line.current.c, w: line.current.w, p: line.current.points });
+    }
   }), [round]);
 
   const send = () => {

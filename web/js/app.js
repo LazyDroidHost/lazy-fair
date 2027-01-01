@@ -169,6 +169,9 @@ const Hill = ({ children }) => html`<footer class="hill"><svg viewBox="0 0 1200 
 // ---- In a room.
 const Link = ({ code }) => `${location.host}/r/${code}`.split(/(?=\/r\/)/).map((part) => html`<wbr />${part}`);
 
+// Code is the room code, always in one line: --em is how wide its letters are, so that the font can be as big as its place allows.
+const Code = ({ code }) => html`<b class="code" style=${{ '--em': [...code].reduce((em, l) => em + (l === 'W' ? 1.02 : l === 'M' ? 0.88 : 0.75), 0.4).toFixed(2) }}>${code}</b>`;
+
 // Poster is the invitation for a big screen: the QR code is as big as the page allows.
 function Poster({ room, onClose }) {
   const ref = useRef();
@@ -177,7 +180,7 @@ function Poster({ room, onClose }) {
   return html`<dialog ref=${ref} class="poster" aria-label="Invitation for a big screen" onCancel=${(e) => { e.preventDefault(); onClose(); }}><div class="sheet">
     <button type="button" class="close" aria-label="Close" onClick=${onClose}>×</button>
     <img class="qr" src=${`/api/rooms/${room.code}/qr.svg`} alt=${`QR code of ${location.origin}/r/${room.code}`} />
-    <div class="words-big"><h2>Scan me and play!</h2><p>Or open <b class="link"><${Link} code=${room.code} /></b></p><b class="code">${room.code}</b>
+    <div class="words-big"><h2>Scan me and play!</h2><p>Or open <b class="link"><${Link} code=${room.code} /></b></p><${Code} code=${room.code} />
       ${room.password && html`<p class="lock"><${Pic} of="i/locked" size="40" />Ask the host for the password</p>`}
       <p class="here" aria-live="polite">${guests ? `${many(guests, 'guest')} ${guests === 1 ? 'is' : 'are'} here` : 'Who comes first?'}</p></div>
   </div></dialog>`;
@@ -187,7 +190,7 @@ function Invite({ code, password, say, onBig }) {
   const link = `${location.origin}/r/${code}`;
   return html`<div class="ticket">
     <img class="qr" src=${`/api/rooms/${code}/qr.svg`} alt=${`QR code of ${link}`} width="220" height="220" />
-    <div class="stub"><span class="stubtop">Room code${onBig && html`<button type="button" class="chip" aria-label="Maximize for a big screen" title="Maximize for a big screen" onClick=${() => { sound.pop(); onBig(); }}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14 3h7v7M21 3l-8 8M10 21H3v-7M3 21l8-8" /></svg></button>`}</span><b class="code">${code}</b><span class="link"><${Link} code=${code} /></span>
+    <div class="stub"><span class="stubtop">Room code${onBig && html`<button type="button" class="chip" aria-label="Maximize for a big screen" title="Maximize for a big screen" onClick=${() => { sound.pop(); onBig(); }}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14 3h7v7M21 3l-8 8M10 21H3v-7M3 21l8-8" /></svg></button>`}</span><${Code} code=${code} /><span class="link"><${Link} code=${code} /></span>
       ${password && html`<span class="lock"><${Pic} of="i/locked" size="22" />Guests need the password</span>`}
       <div class="row"><${Button} kind="small" onClick=${() => copy(link, say)}>Copy link<//>
       ${navigator.share && html`<${Button} kind="small plain" onClick=${() => navigator.share({ title: 'LazyFair', text: `Come and play! Room ${code}`, url: link }).catch(() => {})}>Share<//>`}</div></div>

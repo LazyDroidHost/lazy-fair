@@ -57,7 +57,7 @@ async function open(label, name, size) {
     const Real = WebSocket, real = Date.now, heard = [];
     let still = 0;
     window.WebSocket = class extends Real {
-      set onmessage(what) { super.onmessage = (e) => { if (still && e.data.includes('"t":"state"')) heard.push(() => what(e)); else what(e); }; }
+      set onmessage(what) { super.onmessage = (e) => { if (still && e.data.includes('"t":"state"')) heard.push(() => what(e)); else if (window.slow && e.data.includes('"t":"quick"')) setTimeout(() => what(e), window.slow); else what(e); }; }
     };
     Date.now = () => still || real();
     window.hold = (on) => { still = on ? real() : 0; if (!on) heard.splice(0).forEach((tell) => tell()); };
@@ -87,6 +87,7 @@ function look() {
   const scope = document.querySelector('dialog[open]') || document.getElementById('app');
   const seen = [...scope.querySelectorAll('*')].filter((e) => box(e).width > 0 && box(e).height > 0 && getComputedStyle(e).visibility !== 'hidden'
     && !e.closest('.ferris, .prizewheel, .snow, .rope, .hill > svg, .awning, .shaking, .knob, .switch input, option'));
+  for (const e of scope.querySelectorAll('*')) if (e.getClientRects().length && !e.offsetWidth && e.offsetHeight && e.textContent.trim()) wrong.push(`no width: ${name(e)}`);
   for (const e of scope.querySelectorAll('img')) if (e.parentElement.offsetWidth && getComputedStyle(e).display !== 'none' && !(e.offsetWidth && e.offsetHeight)) wrong.push(`invisible: ${name(e)} ${e.getAttribute('src')}`);
   for (const e of seen) {
     const at = box(e);
@@ -98,6 +99,14 @@ function look() {
     }
     const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     if (text && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'hidden' && !e.closest('.crowd')) wrong.push(`text is cut: ${name(e)}`);
+    for (const n of text ? e.childNodes : []) for (const { 0: word, index } of n.nodeType === 3 ? n.textContent.matchAll(/[\p{L}\d']{2,}/gu) : []) { // A longer name may need two lines, but not a short word.
+      if (word.length > 10) continue;
+      const part = document.createRange();
+      part.setStart(n, index);
+      part.setEnd(n, index + word.length);
+      const tops = [...part.getClientRects()].map((r) => r.top);
+      if (Math.max(...tops) - Math.min(...tops) > 8) wrong.push(`broken word: ${word} in ${name(e)}`);
+    }
     if (text && at.height > 70 && at.height > at.width * 3) wrong.push(`squeezed: ${name(e)} ${Math.round(at.width)} x ${Math.round(at.height)}`);
     if (text && parseFloat(getComputedStyle(e).fontSize) < 11.5) wrong.push(`tiny text: ${name(e)}`);
     if (e.matches('button, a.btn, input, select, textarea') && (at.height < 38 || at.width < 38) && !e.matches('input[type=radio]')) wrong.push(`hard to hit: ${name(e)} ${Math.round(at.width)} x ${Math.round(at.height)}`);
@@ -110,6 +119,14 @@ function look() {
   }));
   for (const one of scope.querySelectorAll('.booth:not(:hover)')) {
     if (['.wares', '.awning', '.wares img:nth-child(2)'].some((part) => Math.abs(middle(one.querySelector(part)) - middle(one)) > 0.6)) wrong.push(`not in the middle of the booth: ${one.dataset.game}`);
+  }
+  for (const e of scope.querySelectorAll('b.code')) { // Codes are random, so this takes the widest one that there can be.
+    const before = [e.firstChild.data, e.style.getPropertyValue('--em')];
+    e.firstChild.data = 'WWWWW';
+    e.style.setProperty('--em', '5.50');
+    if (e.scrollWidth > e.parentElement.clientWidth || box(e).right > box(e.parentElement).right + 1 || e.getClientRects().length > 1) wrong.push(`the widest code doesn't fit: ${e.scrollWidth} in ${e.parentElement.clientWidth}`);
+    e.firstChild.data = before[0];
+    e.style.setProperty('--em', before[1]);
   }
   const arena = scope.querySelector('.arena');
   if (arena) {
@@ -206,6 +223,7 @@ const tests = {
     await host.locator('.poster').waitFor();
     await wait(500);
     await shot(host, 'poster', false);
+    if (await host.evaluate(() => { const d = document.querySelector('.poster'); return d.scrollHeight - d.clientHeight; }) > 1) problems.push('the poster is higher than the page');
     if (!phones && !pictures) for (const [width, height] of [[1280, 720], [1920, 1080], [3840, 2160], [1080, 1920], [1024, 768]]) { // Projectors and big displays.
       await host.setViewportSize({ width, height });
       await wait(150);
@@ -824,7 +842,7 @@ const tests = {
     // The same dots have to be on both papers.
     const ink = (page) => page.locator('canvas').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, 1000, 750).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] && (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250)) n++; return n; });
     const same = async (what) => {
-      for (let i = 0; i < 30; i++) { const [a, b, c] = [await ink(artist), await ink(host), await ink(one)]; if (Math.abs(a - b) <= a / 50 && b === c && (a > 500 || what.includes('empty'))) return; await wait(100); }
+      for (let i = 0; i < 30; i++) { const [a, b, c] = [await ink(artist), await ink(host), await ink(one)]; if (Math.abs(a - b) <= a / 50 && b === c && (what.includes('empty') ? !a : a > 500)) return; await wait(100); }
       problems.push(`${what}: the papers differ, ${await ink(artist)}, ${await ink(host)} and ${await ink(one)} dots`);
     };
     await line([0.2, 0.7], [0.5, 0.2]);
@@ -841,6 +859,18 @@ const tests = {
     await btn(artist, 'Empty the paper').click();
     await wait(300);
     await same('an empty paper');
+    await artist.evaluate(() => { window.slow = 500; }); // Whoever draws on at once, over a slow connection, must not lose anything.
+    for (let i = 0; i < 4; i++) { // What gets lost is a matter of luck.
+      await line([0.2, 0.3], [0.8, 0.3]);
+      await btn(artist, 'Empty the paper').click();
+      await line([0.1, 0.5], [0.9, 0.5], 60);
+      await wait(600);
+      await same('drawing on at once');
+    }
+    await artist.evaluate(() => { window.slow = 0; });
+    await btn(artist, 'Empty the paper').click();
+    await wait(300);
+    await same('an empty paper again');
     await artist.getByRole('radio', { name: 'Medium' }).click();
     for (const [color, from, to] of [['Blue', [0.15, 0.75], [0.85, 0.75]], ['Brown', [0.3, 0.75], [0.3, 0.45]], ['Brown', [0.7, 0.45], [0.7, 0.75]], ['Red', [0.25, 0.45], [0.5, 0.18]], ['Red', [0.5, 0.18], [0.75, 0.45]], ['Yellow', [0.84, 0.16], [0.9, 0.2]]]) { await artist.getByRole('radio', { name: color }).click(); await line(from, to); }
     await same('a house');

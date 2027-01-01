@@ -231,7 +231,10 @@ button.booth:active { transform: translateY(3px); }
 .ticket { background: var(--paper); border-radius: 24px; display: flex; filter: drop-shadow(0 7px 0 rgba(51, 24, 74, .18)); -webkit-mask: radial-gradient(circle 14px at 252px 0, transparent 13.5px, #000 14px) bottom / 100% 100%, linear-gradient(#000 0 0); }
 .ticket .qr { border-radius: 24px 0 0 24px; padding: 16px; width: 252px; height: 252px; }
 .stub { border-left: 4px dotted #cdbfdc; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: center; flex: 1; min-width: 0; }
-.stub .code { font: 400 clamp(2rem, 5vw, 2.9rem)/1.1 var(--head); letter-spacing: .07em; color: var(--pop); }
+.stub, .words-big { container-type: inline-size; }
+.stub { --most: clamp(2rem, 5vw, 2.9rem); }
+b.code { font: 400 var(--most)/1.1 var(--head); letter-spacing: .07em; color: var(--pop); white-space: nowrap; }
+@supports (width: 1cqw) { b.code { font-size: min(var(--most), 100cqw / var(--em)); } }
 .stub .link { font-size: .92rem; color: var(--soft); overflow-wrap: anywhere; font-weight: 700; }
 .stub .row { margin-top: 10px; }
 .lock { display: flex; gap: 6px; align-items: center; font-size: .9rem; }
@@ -244,11 +247,10 @@ dialog.poster { width: 100vw; height: 100vh; height: 100dvh; max-height: none; m
 .sheet { --u: min(1vw, 1.6vh); min-height: 100%; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 3); text-align: center; }
 .sheet .qr { display: block; width: min(52vw, 100vh - var(--u) * 6); aspect-ratio: 1; }
 .sheet .close { position: absolute; top: 10px; right: 10px; z-index: 1; width: 56px; height: 56px; font-size: 2.2rem; }
-.words-big { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 1.6); font-size: max(1rem, var(--u) * 2.1); font-weight: 800; }
+.words-big { justify-self: stretch; --most: max(3rem, var(--u) * 9.5); display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 1.6); font-size: max(1rem, var(--u) * 2.1); font-weight: 800; }
 .words-big > * { max-width: 100%; overflow-wrap: anywhere; }
 .words-big h2 { font-size: max(1.5rem, var(--u) * 4); }
 .words-big .link { display: block; font-size: 1.15em; }
-.words-big .code { font: 400 max(3rem, var(--u) * 9.5)/1.1 var(--head); letter-spacing: .05em; color: var(--pop); overflow-wrap: normal; }
 .words-big .lock { justify-content: center; font-size: .8em; }
 .words-big .lock img { width: 1.7em; }
 .words-big .here { color: var(--soft); }
@@ -482,7 +484,8 @@ select { -webkit-appearance: none; appearance: none; padding-right: 40px; backgr
 .address b { background: var(--gold); border-radius: 5px; padding: 1px 3px; }
 
 /* What several booths share */
-.speaker > *, .center > p, .progress, .btn, .scores li { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.speaker > *, .center > p, .progress, .scores li { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.btn { max-width: 100%; } /* Without "anywhere", or a button next to a field gets too narrow for its word. */
 label.full { width: 100%; }
 .speaker { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; text-align: center; }
 .voters { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
@@ -616,6 +619,7 @@ label.full { width: 100%; }
 .blanks { display: inline-flex; gap: 5px; margin: 0 12px; }
 .blanks i { width: clamp(13px, 4.4vw, 26px); height: 1.15em; border-bottom: 5px solid var(--ink); }
 .guessform { display: flex; gap: 10px; }
+.guessform .btn { flex: none; }
 .guesses .bubbles { display: grid; gap: 8px; }
 .guesses .bubbles span { background: var(--paper); font-size: 1.05rem; }
 .finders li { background: #ddf5df; }
@@ -627,6 +631,11 @@ label.full { width: 100%; }
 #confetti img { width: 44px; height: auto; }
 @keyframes fall { to { transform: translate(var(--sway), 112vh) rotate(var(--turn)); } }
 
+@media (min-width: 801px) and (max-width: 960px) { /* A tablet. The room code needs its place on the ticket. */
+  .lobby .ticket { -webkit-mask: none; }
+  .lobby .ticket .qr { width: 196px; height: 196px; padding: 12px; align-self: center; }
+  .lobby .stub { padding: 14px 16px; }
+}
 @media (max-width: 800px) {
   .hero, .lobby, .wheelSide, .doodle, .bingo.withcard { grid-template-columns: minmax(0, 1fr); }
   .ferris { width: min(86%, 360px); }
@@ -667,7 +676,7 @@ label.full { width: 100%; }
   .ticket { -webkit-mask: none; }
   .ticket .qr { width: 158px; height: 158px; padding: 12px 8px 12px 12px; align-self: center; }
   .stub { padding: 12px; }
-  .stub .code { font-size: 1.75rem; }
+  .stub { --most: 1.75rem; }
   .stub .link { font-size: .82rem; }
   .stub .row { margin-top: 6px; }
   .lock { font-size: .82rem; line-height: 1.25; }
@@ -676,7 +685,7 @@ label.full { width: 100%; }
   dialog .row { gap: 12px 8px; }
   dialog .row .btn { padding-inline: 1em; }
   dialog .stub { border: 0; width: 100%; justify-items: center; }
-  dialog .stub .code { font-size: 2.3rem; }
+  dialog .stub { --most: 2.3rem; }
   dialog .stub .row, dialog .stubtop { justify-content: center; }
 
   .arena { border-radius: 28px; gap: 2px 4px; padding: 10px 8px 18px; }
