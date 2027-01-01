@@ -61,6 +61,12 @@ async function open(label, name, size) {
     Date.now = () => still || real();
     window.hold = (on) => { still = on ? real() : 0; if (!on) heard.splice(0).forEach((tell) => tell()); };
   });
+  // Without a graphics chip, this engine needs most of a processor core per page to move the sky. Only the sky stands still.
+  if (engine === 'webkit') await context.addInitScript(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('.sun, .cloud { animation-play-state: paused !important; }');
+    document.adoptedStyleSheets = [sheet];
+  });
   const page = await context.newPage();
   page.label = `${label}-${name}`;
   page.setDefaultTimeout(15000);

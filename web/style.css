@@ -340,10 +340,14 @@ dialog .center { justify-self: center; }
 .buzzer.counting { font-size: calc(var(--size) * .42); background: radial-gradient(circle at 50% 30%, #ffb066, #e2681c 75%); box-shadow: 0 30px 0 #93400c, 0 30px 0 14px #fffdf8, 0 42px 0 14px rgba(51, 24, 74, .25); }
 .buzzer.counting span { display: block; animation: plop .4s cubic-bezier(.3, 1.9, .6, 1); }
 .buzzer.down { background: radial-gradient(circle at 50% 30%, #ffdc70, #f0a912 75%); transform: translateY(24px); box-shadow: 0 6px 0 #a86f00, 0 6px 0 14px #fffdf8, 0 18px 0 14px rgba(51, 24, 74, .25); }
-@keyframes throb { 50% { filter: brightness(1.14); scale: 1.025; } }
+@keyframes throb { 50% { scale: 1.035; } }
 .lamp .dim { filter: grayscale(1) opacity(.5); }
-.lamp .flashing { animation: flashing .5s steps(2) infinite; }
-@keyframes flashing { 50% { filter: brightness(1.5) drop-shadow(0 0 26px #ff5a5f); } }
+/* No moving filters here: without a graphics chip, a flashing drop-shadow freezes the page for many seconds. */
+.lamp:has(.flashing) { position: relative; isolation: isolate; width: fit-content; margin-inline: auto; }
+.lamp:has(.flashing)::before { content: ""; position: absolute; z-index: -1; inset: -16%; background: radial-gradient(closest-side, rgba(255, 110, 100, .6) 45%, rgba(255, 110, 100, 0)); animation: flashing .5s steps(2) infinite; }
+.lamp .flashing { animation: lit .5s steps(2) infinite; }
+@keyframes flashing { 50% { opacity: .15; } }
+@keyframes lit { 50% { scale: 1.06; } }
 
 /* Wheel */
 .wheelSide { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: center; }
