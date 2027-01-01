@@ -202,6 +202,21 @@ const tests = {
     await wait(700);
     await shot(host, 'lobby');
     await shot(ben, 'lobby-phone');
+    await btn(host, 'Maximize for a big screen').click();
+    await host.locator('.poster').waitFor();
+    await wait(500);
+    await shot(host, 'poster', false);
+    if (!phones && !pictures) for (const [width, height] of [[1280, 720], [1920, 1080], [3840, 2160], [1080, 1920], [1024, 768]]) { // Projectors and big displays.
+      await host.setViewportSize({ width, height });
+      await wait(150);
+      for (const wrong of await host.evaluate(look)) problems.push(`poster, ${width} x ${height}: ${wrong}`);
+      const share = await host.evaluate(() => { const b = document.querySelector('.poster .qr').getBoundingClientRect(), d = document.querySelector('.poster'); return [b.width / Math.min(innerWidth, innerHeight), d.scrollHeight - d.clientHeight]; });
+      if (share[0] < 0.65 || share[1] > 1) problems.push(`poster, ${width} x ${height}: the QR code has ${Math.round(share[0] * 100)}% of the page, and ${share[1]} pixels are out of sight`);
+      await host.screenshot({ path: join(shots, `poster-${width}.png`) });
+    }
+    await host.setViewportSize(DESK);
+    await host.keyboard.press('Escape');
+    await host.locator('.poster').waitFor({ state: 'detached' });
     await host.getByRole('button', { name: /^Gus/ }).click();
     await wait(300);
     await shot(host, 'person', false);
@@ -213,6 +228,10 @@ const tests = {
     await wait(400);
     await shot(host, 'invite', false);
     await host.keyboard.press('Escape');
+    await ben.getByRole('button', { name: /^Room/ }).click();
+    await ben.locator('dialog .qr').waitFor();
+    if (await btn(ben, 'Maximize for a big screen').count()) problems.push('a guest can maximize the invitation');
+    await ben.keyboard.press('Escape');
     await btn(ben, 'More').click();
     await wait(300);
     await shot(ben, 'more-phone', false);

@@ -31,6 +31,7 @@ stays hidden there.
 - **Want to play along?** Tap yourself on the hill, or switch on **I'm playing too** in the booth. It counts for all booths with cards, teams, turns or
   draws. In First to Buzz, Quiz Show and Closest Guess, the host runs the show. In Quick Poll, This or That and Rock Paper Scissors, you can always join in.
 - **The ticket at the top** brings the QR code back, for latecomers.
+- **On a big screen or a projector**, tap the two arrows on the ticket. The QR code then fills the whole page, so people can scan it from far away.
 - **To host from two devices**, such as a laptop for the screen and a phone in your hand, open your [private link](#your-place-in-the-room) on the
   second one.
 

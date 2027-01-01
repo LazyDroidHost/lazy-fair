@@ -167,11 +167,27 @@ const Hill = ({ children }) => html`<footer class="hill"><svg viewBox="0 0 1200 
   <path class="far" d="M0 70Q200 0 480 60T1200 30V120H0z" /><path class="near" d="M0 100Q300 20 640 80T1200 70V121H0z" /></svg><div class="grass">${children}</div></footer>`;
 
 // ---- In a room.
-function Invite({ code, password, say }) {
+const Link = ({ code }) => `${location.host}/r/${code}`.split(/(?=\/r\/)/).map((part) => html`<wbr />${part}`);
+
+// Poster is the invitation for a big screen: the QR code is as big as the page allows.
+function Poster({ room, onClose }) {
+  const ref = useRef();
+  const guests = room.people.filter((p) => !p.host).length;
+  useEffect(() => { const box = ref.current; box.showModal(); return () => box.close(); }, []);
+  return html`<dialog ref=${ref} class="poster" aria-label="Invitation for a big screen" onCancel=${(e) => { e.preventDefault(); onClose(); }}><div class="sheet">
+    <button type="button" class="close" aria-label="Close" onClick=${onClose}>×</button>
+    <img class="qr" src=${`/api/rooms/${room.code}/qr.svg`} alt=${`QR code of ${location.origin}/r/${room.code}`} />
+    <div class="words-big"><h2>Scan me and play!</h2><p>Or open <b class="link"><${Link} code=${room.code} /></b></p><b class="code">${room.code}</b>
+      ${room.password && html`<p class="lock"><${Pic} of="i/locked" size="40" />Ask the host for the password</p>`}
+      <p class="here" aria-live="polite">${guests ? `${many(guests, 'guest')} ${guests === 1 ? 'is' : 'are'} here` : 'Who comes first?'}</p></div>
+  </div></dialog>`;
+}
+
+function Invite({ code, password, say, onBig }) {
   const link = `${location.origin}/r/${code}`;
   return html`<div class="ticket">
     <img class="qr" src=${`/api/rooms/${code}/qr.svg`} alt=${`QR code of ${link}`} width="220" height="220" />
-    <div class="stub"><span>Room code</span><b class="code">${code}</b><span class="link">${link.replace(/^https?:\/\//, '').split(/(?=\/r\/)/).map((part) => html`<wbr />${part}`)}</span>
+    <div class="stub"><span class="stubtop">Room code${onBig && html`<button type="button" class="chip" aria-label="Maximize for a big screen" title="Maximize for a big screen" onClick=${() => { sound.pop(); onBig(); }}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14 3h7v7M21 3l-8 8M10 21H3v-7M3 21l8-8" /></svg></button>`}</span><b class="code">${code}</b><span class="link"><${Link} code=${code} /></span>
       ${password && html`<span class="lock"><${Pic} of="i/locked" size="22" />Guests need the password</span>`}
       <div class="row"><${Button} kind="small" onClick=${() => copy(link, say)}>Copy link<//>
       ${navigator.share && html`<${Button} kind="small plain" onClick=${() => navigator.share({ title: 'LazyFair', text: `Come and play! Room ${code}`, url: link }).catch(() => {})}>Share<//>`}</div></div>
@@ -205,12 +221,12 @@ function Crowd({ room, onPerson }) {
   })}</div>`;
 }
 
-function Lobby({ room, say }) {
+function Lobby({ room, say, onBig }) {
   const guests = room.people.filter((p) => !p.host);
   const riders = (guests.length ? guests : room.people).slice(-10);
   if (!room.isHost) return html`<section class="lobby guest"><div class="welcome"><h1>You're in, ${room.who(room.me).name}!</h1>
     <p class="lead">${room.host.name} is about to open a booth. Until then, tap your animal to hop.</p></div><${FerrisWheel} riders=${riders} me=${room.me} onHop=${room.hop} /></section>`;
-  return html`<section class="lobby"><div><${Invite} code=${room.code} password=${room.password} say=${say} />
+  return html`<section class="lobby"><div><${Invite} code=${room.code} password=${room.password} say=${say} onBig=${onBig} />
       <p class="lead count" aria-live="polite">${guests.length ? html`<b>${many(guests.length, 'guest')}</b> ${guests.length === 1 ? 'is' : 'are'} here. Choose a booth!` : 'Let your guests scan this. You can open a booth any time.'}</p></div>
     <${FerrisWheel} riders=${riders} me=${room.me} onHop=${room.hop} /></section>
     <div class="booths">${Object.keys(GAMES).map((id) => html`<${Booth} id=${id} onOpen=${() => { sound.go(); room.act('goto', { game: id }); scrollTo(0, 0); }} />`)}</div>`;
@@ -304,10 +320,11 @@ function Room({ code, token, go }) {
     ${away && html`<p class="away" role="status">Lost the connection. Looking for it…</p>`}
     <main class="room">
       ${game && html`<h1 class="sign"><span>${GAMES[game].name}</span></h1>`}
-      ${Play ? html`<${Play} room=${room} key=${game} />` : html`<${Lobby} room=${room} say=${say} />`}
+      ${Play ? html`<${Play} room=${room} key=${game} />` : html`<${Lobby} room=${room} say=${say} onBig=${() => setOpen('poster')} />`}
     </main>
     <${Hill}><${Crowd} room=${room} onPerson=${(id) => setOpen('person:' + id)} /><//>
-    ${open === 'invite' && html`<${Dialog} title="Bring your friends" onClose=${() => setOpen('')}><${Invite} code=${code} password=${state.password} say=${say} /><//>`}
+    ${open === 'invite' && html`<${Dialog} title="Bring your friends" onClose=${() => setOpen('')}><${Invite} code=${code} password=${state.password} say=${say} onBig=${room.isHost && (() => setOpen('poster'))} /><//>`}
+    ${open === 'poster' && html`<${Poster} room=${room} onClose=${() => setOpen('')} />`}
     ${open === 'more' && html`<${Dialog} title="Your place" onClose=${() => setOpen('')}>
       <p>Going to use another phone or browser? Your private link brings you back as <b>${room.who(room.me).name}</b>${room.isHost ? ', the host' : ''}. Don't give it to anybody.</p>
       <${Button} onClick=${() => copy(`${location.origin}/r/${code}#me=${token}`, (text) => { setOpen(''); say(text); })}><${Pic} of="i/key" size="28" />Copy my private link<//>
