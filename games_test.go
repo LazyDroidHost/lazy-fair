@@ -115,7 +115,9 @@ func TestRps(t *testing.T) {
 	want(t, "wins", g.Wins, [2]int{1, 0})
 	old := g.Round
 	p.do(2, Action{Do: "next", Round: old})
-	p.do(1, Action{Do: "next", Round: old}) // Both tap it.
+	want(t, "round after a fighter wants to go on", g.Round, old)
+	p.do(0, Action{Do: "next", Round: old})
+	p.do(0, Action{Do: "next", Round: old}) // Two taps.
 	want(t, "round", g.Round, old+1)
 	pick("rock", "rock")
 	want(t, "wins after a tie", g.Wins, [2]int{1, 0})
@@ -127,6 +129,8 @@ func TestRps(t *testing.T) {
 	want(t, "phase", g.Phase, "over")
 	want(t, "wins", g.Wins, [2]int{1, 2})
 	p.do(2, Action{Do: "rematch", Round: g.Round})
+	want(t, "phase after a fighter wants a rematch", g.Phase, "over")
+	p.do(0, Action{Do: "rematch", Round: g.Round})
 	want(t, "phase", g.Phase, "pick")
 	p.do(0, Action{Do: "stop"})
 	want(t, "fighters after starting over", g.Fighters, [2]string{p.id(1), p.id(2)})
@@ -164,7 +168,15 @@ func TestBuzzer(t *testing.T) {
 	want(t, "countdown", g.OpenAt-p.at, 3000)
 	p.at += 2900
 	p.do(1, Action{Do: "buzz", Round: 1})
+	p.do(1, Action{Do: "early", Round: 1})
 	want(t, "buzzes during the countdown", len(g.Buzzes), 0)
+	p.at = g.OpenAt + buzzEarly - 1
+	p.do(1, Action{Do: "buzz", Round: 1})
+	want(t, "buzzes of somebody who tapped too early", len(g.Buzzes), 0)
+	if p.view(1)["early"] != true || p.view(2)["early"] != false {
+		t.Error("the wrong one was too early")
+	}
+	p.at = g.OpenAt - 100
 	p.at += 1100
 	p.do(2, Action{Do: "buzz", Round: 1, at: p.at - 10})
 	p.do(3, Action{Do: "buzz", Round: 1, at: p.at - 200}) // Arrived later, but was faster: it has a slow connection.
@@ -196,6 +208,12 @@ func TestBuzzer(t *testing.T) {
 	want(t, "earlier rounds", len(g.Past[0].Buzzes), 2)
 	p.do(0, Action{Do: "kick", ID: p.id(3)})
 	want(t, "earlier buzzes of somebody who left", len(g.Past[0].Buzzes), 1)
+	p.do(0, Action{Do: "finish"})
+	p.do(0, Action{Do: "open", Round: g.Round})
+	p.do(0, Action{Do: "mark", ID: p.id(2), N: 1, Round: g.Round})
+	want(t, "phase at the podium", g.Phase, "over")
+	p.do(0, Action{Do: "resume"})
+	want(t, "phase after the podium", g.Phase, "closed")
 	p.do(0, Action{Do: "wait", N: 1})
 	p.do(0, Action{Do: "clear"})
 	want(t, "round after starting over", p.view(0)["number"], any(0.0))
@@ -353,6 +371,30 @@ func TestClosest(t *testing.T) {
 	want(t, "the winner is off by", p.view(1)["ranking"].([]any)[0].(map[string]any)["off"], any("0.01"))
 	p.do(1, Action{Do: "guess", Value: "77.31", Round: 1})
 	want(t, "guesses after the end", len(g.Guesses), 4)
+
+	p.do(0, Action{Do: "new"})
+	p.do(0, Action{Do: "start", Value: "5", N: 0, Seconds: 999, Round: g.Round})
+	want(t, "seconds to guess", g.EndsAt-g.OpenAt, 300_000)
+	p.do(0, Action{Do: "new"})
+	p.do(0, Action{Do: "start", Value: "5", N: 0, Round: g.Round})
+	want(t, "seconds to guess if nobody says", g.EndsAt-g.OpenAt, 30_000)
+	late := func() {
+		p.room.mu.Lock()
+		p.at = g.next()
+		p.room.mu.Unlock()
+		p.room.wake()
+	}
+	p.at = g.EndsAt + 100
+	p.do(1, Action{Do: "guess", Value: "5", Round: g.Round})                    // Too late.
+	p.do(2, Action{Do: "guess", Value: "9", Round: g.Round, at: g.EndsAt - 10}) // Was on its way.
+	late()
+	want(t, "phase when the time is over", g.Phase, "done")
+	want(t, "guesses", len(g.Guesses), 1)
+	p.do(0, Action{Do: "new"})
+	p.do(0, Action{Do: "start", Value: "5", N: 0, Round: g.Round})
+	late()
+	want(t, "phase when nobody guesses", g.Phase, "done")
+	want(t, "ranking when nobody guesses", len(p.view(1)["ranking"].([]any)), 0)
 }
 
 func TestQuiz(t *testing.T) {
@@ -490,7 +532,7 @@ func TestOnlyTheHost(t *testing.T) {
 	for _, game := range []string{"rps", "buzzer", "wheel", "groups", "order", "closest", "quiz", "santa"} {
 		p.do(0, Action{Do: "goto", Game: game})
 		before := p.sees(0)
-		actions := []string{"start", "open", "close", "mark", "points", "clear", "wait", "spin", "once", "shuffle", "reveal", "new", "save", "skip", "next", "stop", "note", "draw", "undo", "rematch", "nonsense"}
+		actions := []string{"start", "open", "close", "mark", "points", "clear", "wait", "early", "finish", "resume", "spin", "once", "shuffle", "reveal", "new", "save", "skip", "next", "stop", "note", "draw", "undo", "rematch", "nonsense"}
 		for _, do := range actions {
 			p.try(1, Action{Do: do, N: 3, Value: "5", Text: "x", IDs: []string{p.id(0), p.id(1)}})
 		}

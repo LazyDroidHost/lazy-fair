@@ -181,12 +181,27 @@ export function Countdown({ view }) {
 }
 
 // StartOver is at the end of each booth, for the host. With a question, it asks that first.
-export const StartOver = ({ sure, onClick, kind = 'small plain' }) => html`<div class="row middle"><${Button} kind=${kind} onClick=${() => { if (!sure || confirm(sure)) { sound.pop(); onClick(); } }}>Start over<//></div>`;
+export const StartOver = ({ sure, onClick, kind = 'small plain', children }) => html`<div class="row middle">${children}<${Button} kind=${kind} onClick=${() => { if (!sure || confirm(sure)) { sound.pop(); onClick(); } }}>Start over<//></div>`;
 
 export const Waiting = ({ of = 'i/hourglass-not-done', title, children }) => html`<div class="waiting">
   <${Pic} of=${of} size="150" class="bob" /><h2>${title}</h2>${children && html`<p>${children}</p>`}</div>`;
 
 export const medal = (i) => i < 3 ? html`<${Pic} of=${['i/1st-place-medal', 'i/2nd-place-medal', 'i/3rd-place-medal'][i]} size="40" />` : html`<b class="place">${i + 1}</b>`;
+
+// places gives equal scores the same place: 1, 1, 3.
+export const places = (list) => list.map((one) => ({ ...one, place: 1 + list.findIndex((other) => other.score === one.score) }));
+
+// Podium is the end of a game. It gets everybody with their score, the best first. Equal scores share a step.
+export function Podium({ room, people }) {
+  const all = places(people), mine = all.find((p) => p.id === room.me);
+  const steps = [2, 1, 3].map((place) => [place, all.filter((p) => p.score > 0 && p.place === place)]).filter(([, on]) => on.length);
+  if (!steps.length) return html`<${Waiting} of="i/loudly-crying-face" title="Nobody got a point">There is always a next time.<//>`;
+  return html`<div class="podium">${steps.map(([place, on]) => html`<div class=${'step p' + (place - 1)} key=${place}>
+      <div class="ontop">${on.slice(0, 4).map((p) => html`<${Face} key=${p.id} who=${room.who(p.id)} size=${on.length > 1 ? 58 : place === 1 ? 116 : 84} class="bob" />`)}</div>
+      ${on.slice(0, on.length > 4 ? 3 : 4).map((p) => html`<b key=${p.id}>${room.who(p.id).name}</b>`)}${on.length > 4 && html`<b>and ${on.length - 3} more</b>`}
+      <div class="block"><${Pic} of=${['i/1st-place-medal', 'i/2nd-place-medal', 'i/3rd-place-medal'][place - 1]} size="150" class="medal" /><span>${on[0].score.toLocaleString('en-US')}</span></div></div>`)}</div>
+    ${mine && html`<p class="lead center">${!mine.score ? 'No points this time.' : mine.place > 1 ? `You came ${nth(mine.place)}.` : all.filter((p) => p.place === 1).length > 1 ? 'You won, side by side!' : 'You won! Take a bow.'}</p>`}`;
+}
 
 export async function copy(text, say) {
   try { await navigator.clipboard.writeText(text); say('Copied.'); } catch { prompt('Copy this:', text); }

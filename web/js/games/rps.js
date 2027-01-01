@@ -70,7 +70,6 @@ export function Rps({ room }) {
   };
   const mood = (i) => !result || result.winner < 0 ? '' : result.winner === i ? 'won' : 'lost';
   const winner = view.phase === 'over' && result ? room.who(view.fighters[result.winner]) : null;
-  const may = room.isHost || side >= 0;
   const what = () => {
     if (winner) return `${winner.id === me ? 'You win' : winner.name + ' wins'} the fight!`;
     if (!result.picks[0] && !result.picks[1]) return 'Nobody chose in time. Again!';
@@ -91,6 +90,7 @@ export function Rps({ room }) {
     </div>
     ${picking && side >= 0 && !view.picks[side] && html`<div class="weapons">${Object.entries(THINGS).map(([name, pic]) => html`<button type="button" key=${name} class="weapon" disabled=${early || late}
       onClick=${() => { sound.pop(); shake(20); room.act('pick', { text: name, round: view.round }); }}><${Pic} of=${pic} size="110" />${name}</button>`)}</div>`}
-    ${result && may && html`<div class="row middle">${view.phase === 'over' ? html`<${Button} kind="big" onClick=${() => room.act('rematch', { round: view.round })}>Rematch!<//>` : html`<${Button} kind="big" onClick=${() => room.act('next', { round: view.round })}>Next round<//>`}</div>`}
+    ${result && room.isHost && html`<div class="row middle">${view.phase === 'over' ? html`<${Button} kind="big" onClick=${() => room.act('rematch', { round: view.round })}>Rematch!<//>` : html`<${Button} kind="big" onClick=${() => room.act('next', { round: view.round })}>Next round<//>`}</div>`}
+    ${result && !room.isHost && html`<p class="center">${room.host.name} ${view.phase === 'over' ? 'decides what comes next.' : 'starts the next round.'}</p>`}
     ${room.isHost && html`<${StartOver} onClick=${() => room.act('stop')} />`}`;
 }

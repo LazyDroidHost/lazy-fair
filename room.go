@@ -117,7 +117,7 @@ func (r *Room) game(name string) Game {
 		return r.Order
 	case "closest":
 		if r.Closest == nil {
-			r.Closest = &Closest{Phase: "setup", Decimals: 2}
+			r.Closest = &Closest{Phase: "setup", Decimals: 2, Seconds: 30}
 		}
 		return r.Closest
 	case "quiz":

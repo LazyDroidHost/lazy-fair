@@ -248,10 +248,12 @@ const tests = {
     await ben.getByText(`${ANA} was too slow!`).waitFor();
     await wait(2200);
     await shot(chloe, 'rps-slow-phone');
+    await ben.getByText(`${ANA} starts the next round.`).waitFor();
+    if (await ben.getByRole('button', { name: /Next round|Rematch/ }).count()) problems.push('a guest can go on to the next round');
     const rounds = [['rock', 'scissors'], ['rock', 'rock'], ['paper', 'rock']];
     if (phones) rounds.splice(1, 0, ['scissors', 'paper'], ['scissors', 'paper'], ['scissors', 'paper']);
     for (const [i, [a, b]] of rounds.entries()) {
-      await btn(ben, 'Next round').click();
+      await btn(host, 'Next round').click();
       await Promise.all([btn(host, a).click(), btn(ben, b).click()]);
       await host.getByText('Rock, paper, scissors…').waitFor();
       await host.getByRole('button', { name: /Next round|Rematch!/ }).waitFor();
@@ -276,6 +278,13 @@ const tests = {
     await btn(host, 'Open the buzzers').click();
     await btn(g[0], '3').waitFor();
     await shot(g[0], 'buzzer-count-phone');
+    await btn(host, 'Close the buzzers').click();
+    await btn(host, 'Start over').click();
+    await btn(host, 'Open the buzzers').click();
+    await btn(g[3], '2').dispatchEvent('pointerdown'); // Too early.
+    await g[3].getByText('Too early!').waitFor();
+    await shot(g[3], 'buzzer-early-phone');
+    await btn(g[3], 'Buzz!').waitFor(); // It opens all the same.
     await btn(g[0], 'Buzz!').waitFor();
     await wait(300);
     await shot(g[0], 'buzzer-phone');
@@ -310,6 +319,21 @@ const tests = {
     await host.getByText('Round 1: the buzzers are open!').waitFor();
     await btn(g[0], 'Buzz!').dispatchEvent('pointerdown');
     await g[0].getByText("You're 1st").waitFor();
+    for (const page of [g[1], g[2]]) { await page.locator('.buzzer').dispatchEvent('pointerdown'); await page.getByText("You're ").waitFor(); }
+    for (const name of [BEN, DONG, CHLOE]) await btn(host, `${name} is right`).click();
+    await btn(host, 'Next round').click();
+    await btn(g[0], 'Buzz!').dispatchEvent('pointerdown');
+    await btn(host, `${BEN} is right`).click();
+    await btn(host, 'Finish').click();
+    await g[0].getByText('You won! Take a bow.').waitFor();
+    await g[1].getByText('You came 2nd.').waitFor();
+    await g[2].getByText('You came 2nd.').waitFor(); // They share the step.
+    await g[3].getByText('No points this time.').waitFor();
+    await wait(1500);
+    await shot(host, 'buzzer-podium');
+    await shot(g[0], 'buzzer-podium-phone');
+    await btn(host, 'Keep playing').click();
+    await host.getByText('Round 2 is closed').waitFor();
   },
 
   async wheel() {
@@ -381,6 +405,7 @@ const tests = {
     await booth(host, 'Closest Guess');
     await host.getByLabel('The question').fill('How many kilos does the pumpkin weigh?');
     await host.getByLabel('Your secret number').fill('1234.56');
+    await host.getByLabel('Seconds to guess').fill('300');
     await shot(host, 'closest-setup');
     await btn(host, 'Start guessing').click();
     const guess = async (page, n, shown) => { await page.getByLabel('Your guess').fill(n); await btn(page, "That's my guess").click(); await page.getByText(shown, { exact: true }).waitFor(); };
@@ -393,13 +418,24 @@ const tests = {
     await shot(host, 'closest-open');
     await shot(g[0], 'closest-phone');
     await btn(host, 'Show the number').click();
+    await g[1].getByText('And the secret number is…').waitFor();
+    await shot(g[1], 'closest-rolling-phone');
     await g[1].getByText('You were closest!').waitFor();
-    await wait(700);
+    await host.getByText(`${CHLOE} was closest!`).waitFor();
+    await wait(2500);
     await shot(host, 'closest');
     await shot(g[1], 'closest-ranking');
     await btn(host, 'Start over').click();
     await g[1].getByText('A secret number is coming').waitFor();
     await host.getByLabel('Your secret number').fill('5');
+    if (await host.getByLabel('Seconds to guess').inputValue() !== '300') problems.push('the time to guess is forgotten');
+    await host.getByLabel('Seconds to guess').fill('1');
+    await btn(host, 'Start guessing').click();
+    await g[1].getByText('Nobody guessed.').waitFor(); // By itself.
+    await shot(g[1], 'closest-nobody-phone');
+    await btn(host, 'Start over').click();
+    await host.getByLabel('Your secret number').fill('5');
+    await host.getByLabel('Seconds to guess').fill('60');
     await btn(host, 'Start guessing').click();
     await g[1].getByLabel('Your guess').waitFor();
     await btn(host, 'Start over').click();
@@ -442,6 +478,8 @@ const tests = {
     await shot(g[0], 'quiz-right');
     await btn(host, 'Next question').click();
     await btn(g[1], 'Yes').click();
+    await wait(400);
+    await btn(g[2], 'Yes').click(); // So all three steps of the podium are taken.
     await g[0].getByText('Too slow!').waitFor();
     await btn(host, 'And the winner is…').click();
     await g[1].getByText('You won!').waitFor();

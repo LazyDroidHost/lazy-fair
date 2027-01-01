@@ -92,11 +92,11 @@ func (g *Rps) act(r *Room, m *Member, a Action) error {
 			g.compare()
 		}
 	case "next":
-		if g.Phase == "show" && a.Round == g.Round && (m.Host || side >= 0) {
+		if g.Phase == "show" && a.Round == g.Round && m.Host { // Only the host sets the pace.
 			g.ask()
 		}
 	case "rematch":
-		if g.Phase == "over" && a.Round == g.Round && (m.Host || side >= 0) {
+		if g.Phase == "over" && a.Round == g.Round && m.Host {
 			g.begin(g.Fighters[0], g.Fighters[1])
 		}
 	case "stop":

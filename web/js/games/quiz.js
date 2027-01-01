@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, useDo, useClock, sound, store, many, nth, shake, confetti, Pic, Face, Button, Countdown, StartOver, Dialog, Waiting, medal } from '../lib.js';
+import { html, useState, useEffect, useRef, useDo, useClock, sound, store, many, shake, confetti, Pic, Face, Button, Countdown, StartOver, Podium, places, Dialog, Waiting, medal } from '../lib.js';
 
 // Each choice has a fruit, so nobody has to rely on the color.
 const FRUITS = [['i/strawberry', 'red'], ['i/blueberries', 'blue'], ['i/lemon', 'yellow'], ['i/kiwi-fruit', 'green']];
@@ -96,9 +96,10 @@ function Editor({ room }) {
 function Scores({ room, top = 5 }) {
   const { view, me } = room;
   const mine = view.ranking.findIndex((r) => r.id === me);
-  const rows = view.ranking.slice(0, top).map((r, i) => [r, i]);
-  if (mine >= top) rows.push([view.ranking[mine], mine]);
-  return html`<ol class="ranking">${rows.map(([r, i]) => html`<li key=${r.id} class=${r.id === me ? 'me' : ''}>${medal(i)}<${Face} who=${room.who(r.id)} size="44" /><b class="name">${room.who(r.id).name}</b>
+  const all = places(view.ranking);
+  const rows = all.slice(0, top);
+  if (mine >= top) rows.push(all[mine]);
+  return html`<ol class="ranking">${rows.map((r) => html`<li key=${r.id} class=${r.id === me ? 'me' : ''}>${r.score ? medal(r.place - 1) : html`<b class="place">${r.place}</b>`}<${Face} who=${room.who(r.id)} size="44" /><b class="name">${room.who(r.id).name}</b>
     <span class="time"><b class="value">${r.score.toLocaleString('en-US')}</b>${r.plus > 0 && html`<small class="plus">+${r.plus}</small>`}</span></li>`)}</ol>`;
 }
 
@@ -114,12 +115,8 @@ export function Quiz({ room }) {
     if (view.phase === 'over') confetti(['i/trophy', 'i/star', 'i/1st-place-medal']);
   });
   if (view.phase === 'setup') return isHost ? html`<${Editor} room=${room} />` : html`<${Waiting} of="i/brain" title="Warm up your brain">${room.host.name} is getting the questions ready.<//>`;
-  const mine = view.ranking.findIndex((r) => r.id === me);
-
   if (view.phase === 'over') {
-    const podium = [1, 0, 2].filter((i) => view.ranking[i]);
-    return html`<div class="podium">${podium.map((i) => html`<div class=${'step p' + i} key=${i}><${Face} who=${room.who(view.ranking[i].id)} size=${i ? 84 : 116} class="bob" /><b>${room.who(view.ranking[i].id).name}</b><div class="block">${medal(i)}<span>${view.ranking[i].score.toLocaleString('en-US')}</span></div></div>`)}</div>
-      ${mine >= 0 && html`<p class="lead center">${mine === 0 ? 'You won! Take a bow.' : `You came ${nth(mine + 1)}.`}</p>`}
+    return html`<${Podium} room=${room} people=${view.ranking} />
       ${view.ranking.length > 3 && html`<section class="panel"><${Scores} room=${room} top=${isHost ? 500 : 10} /></section>`}
       ${isHost && html`<${StartOver} kind="big" onClick=${() => room.act('stop')} />`}`;
   }

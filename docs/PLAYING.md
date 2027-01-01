@@ -51,10 +51,12 @@ For trivia nights and quiz shows where you read the questions aloud.
 3. You see **who buzzed, in order, with the times**. Tap ✅ or ❌. A right answer gets the points and closes the round. After a wrong one, the others can
    still buzz.
 4. **Next round** keeps the ranking under **Earlier rounds**.
+5. **Finish** ends the game, and shows the podium. Equal points share a step. Too soon? Tap **Keep playing**.
 
 <img src="images/buzzer.webp" alt="The buzzer page of the host, with a round that is closed and the first two who buzzed." width="720">
 
 - You choose what a right answer is worth, and how long the countdown is: 1 to 5 seconds, or 3 if you don't change it. Both also for each round anew.
+- **No head start:** whoever taps during the countdown has to wait half a second longer than the others.
 - **Tapped the wrong mark?** Tap it again to take it back, with its points.
 - **How fair is it?** LazyFair measures how long messages take to each phone, and takes that off the time, up to 0.3 seconds. So mobile data doesn't
   lose against Wi-Fi. A few thousandths of a second are still luck.
@@ -92,8 +94,10 @@ For the jar of candies, the weight of the pumpkin, or the price of the sofa.
 
 1. Type the question, if you want one, and **your secret number**. It's hidden while you type.
 2. Choose how many **digits after the point** are allowed: 2, unless you change it, or anything from 0 to 6.
-3. Everybody guesses. You see who has, but not what.
-4. **Show the number.** The closest guess wins. If two are equally close, the faster one does.
+3. Choose how many **seconds there are to guess**: 30, unless you change it, or anything from 1 to 300.
+4. Everybody guesses. You see who has, but not what.
+5. **When the time is over, the number and the winner are revealed.** Has everybody guessed? Then **Show the number** ends the round earlier. The closest
+   guess wins. If two are equally close, the faster one does.
 
 Guests can change their guess until then, but get a new time for it. `1,234.5` and `1234,5` both work.
 
@@ -134,6 +138,8 @@ Puts everybody into a random line, one by one. Each phone says which place it go
 Choose two fighters, or let chance do it. You can be one of them, so it also works for just two people. Then choose who wins: the first with 1, 2, 3 or 5 rounds.
 
 Also choose **how long they have in each round**: 1 to 5 seconds, or 3 if you don't change it. Whoever is too slow loses the round. If both are, nobody wins it.
+
+Only you as the host start the next round or a rematch, so you set the pace.
 
 Nobody sees what the other one chose until the round is over. Everybody else in the room watches.
 

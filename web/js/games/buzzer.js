@@ -1,4 +1,6 @@
-import { html, useState, useEffect, useDo, useClock, sound, shake, nth, seconds, confetti, Pic, Face, Button, Stepper, StartOver, medal } from '../lib.js';
+import { html, useState, useEffect, useDo, useClock, sound, shake, nth, seconds, confetti, Pic, Face, Button, Stepper, StartOver, Podium, medal } from '../lib.js';
+
+const EARLY = 500; // The server has the same number.
 
 function Ranking({ room, buzzes, judge }) {
   const first = buzzes[0]?.ms;
@@ -16,9 +18,12 @@ export function Buzzer({ room }) {
   const buzzes = view.buzzes || [];
   const mine = buzzes.findIndex((b) => b.id === me);
   const [pressed, setPressed] = useState(-1); // The round that I have pressed in. It shows at once, before the server knows.
-  const now = useClock(view.phase === 'open' ? view.openAt : 0, 50);
+  const [hasty, setHasty] = useState(-1); // The round in which I have tapped during the countdown.
+  const early = view.early || hasty === view.round;
+  const now = useClock(view.phase === 'open' ? view.openAt + (early ? EARLY : 0) : 0, 50);
   const count = view.phase === 'open' ? Math.max(0, Math.ceil((view.openAt - now) / 1000)) : 0; // Seconds until the buzzers open.
   const open = view.phase === 'open' && !count;
+  const blocked = early && open && now < view.openAt + EARLY;
   useDo(count, () => { if (count) sound.knock(); });
   useDo(open ? view.round : 0, () => { if (open) { sound.go(); shake([40, 40, 40]); } });
   useDo(buzzes.length, () => { if (isHost && buzzes.length) sound.buzz(); });
@@ -26,7 +31,8 @@ export function Buzzer({ room }) {
 
   const buzz = (event) => {
     event?.preventDefault();
-    if (!open || mine >= 0 || pressed === view.round) return;
+    if (count && !early && room.act('early', { round: view.round })) { setHasty(view.round); sound.sad(); shake(200); }
+    if (!open || blocked || mine >= 0 || pressed === view.round) return;
     if (room.act('buzz', { round: view.round })) { setPressed(view.round); sound.buzz(); shake(120); }
   };
   useEffect(() => {
@@ -36,14 +42,20 @@ export function Buzzer({ room }) {
     return () => removeEventListener('keydown', key);
   });
 
+  useDo(view.phase, () => { if (view.phase === 'over') confetti(['i/trophy', 'i/star', 'i/1st-place-medal']); });
+
   const scores = Object.entries(view.scores).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
   const board = scores.length > 0 && html`<section class="panel"><h2>Points</h2><ul class="scores">${scores.map(([id, n]) => html`<li key=${id} class=${id === me ? 'me' : ''}><${Face} who=${room.who(id)} size="40" />${room.who(id).name}<b>${n}</b></li>`)}</ul></section>`;
+
+  if (view.phase === 'over') return html`<${Podium} room=${room} people=${room.people.filter((p) => !p.host).map((p) => ({ id: p.id, score: view.scores[p.id] || 0 })).sort((a, b) => b.score - a.score)} />
+    ${scores.length > 3 && board}
+    ${isHost && html`<${StartOver} kind="big" sure="Delete all rounds and points?" onClick=${() => room.act('clear')}><${Button} kind="small plain" onClick=${() => { sound.pop(); room.act('resume'); }}>Keep playing<//><//>`}`;
 
   if (!isHost) {
     const down = mine >= 0 || pressed === view.round;
     return html`<div class="buzzing">
-      <button type="button" class=${`buzzer ${open && !down ? 'live' : ''} ${down ? 'down' : ''} ${count ? 'counting' : ''}`} disabled=${!open && !down} onPointerDown=${buzz} onContextMenu=${(e) => e.preventDefault()}><span key=${count}>${count ? count : down ? 'Buzzed!' : open ? 'Buzz!' : view.phase === 'closed' ? 'Closed' : 'Wait…'}</span></button>
-      <h2 aria-live="polite">${mine >= 0 ? html`You're ${nth(mine + 1)}, after ${seconds(buzzes[mine].ms)}` : count ? 'Get ready…' : open ? 'Hit it when you know it!' : view.phase === 'closed' ? 'Too late for this round.' : 'Keep your thumb warm.'}</h2>
+      <button type="button" class=${`buzzer ${open && !down && !blocked ? 'live' : ''} ${down ? 'down' : ''} ${count ? 'counting' : ''}`} disabled=${(!open || blocked) && !down && !count} onPointerDown=${buzz} onContextMenu=${(e) => e.preventDefault()}><span key=${count}>${count ? count : blocked ? 'Oops!' : down ? 'Buzzed!' : open ? 'Buzz!' : view.phase === 'closed' ? 'Closed' : 'Wait…'}</span></button>
+      <h2 aria-live="polite">${mine >= 0 ? html`You're ${nth(mine + 1)}, after ${seconds(buzzes[mine].ms)}` : early && (count || blocked) ? 'Too early! Yours opens half a second later.' : count ? 'Get ready…' : open ? 'Hit it when you know it!' : view.phase === 'closed' ? 'Too late for this round.' : 'Keep your thumb warm.'}</h2>
     </div>
     ${buzzes.length > 0 && html`<section class="panel"><h2>Round ${view.number}</h2><${Ranking} room=${room} buzzes=${buzzes} /></section>`}${board}`;
   }
@@ -58,5 +70,5 @@ export function Buzzer({ room }) {
     ${(open || buzzes.length > 0) && html`<section class="panel"><h2>Who buzzed</h2>${buzzes.length ? html`<${Ranking} room=${room} buzzes=${buzzes} judge=${true} />` : html`<p>Nobody yet. It's so quiet…</p>`}</section>`}
     ${board}
     ${view.past?.length > 0 && html`<details class="panel"><summary>Earlier rounds</summary>${view.past.map((r) => html`<h3 key=${r.round}>Round ${r.round}</h3><${Ranking} room=${room} buzzes=${r.buzzes} />`)}</details>`}
-    ${view.number > 0 && html`<${StartOver} sure=${(view.past?.length > 0 || buzzes.length > 0 || scores.length > 0) && 'Delete all rounds and points?'} onClick=${() => room.act('clear')} />`}`;
+    ${view.number > 0 && html`<${StartOver} sure=${(view.past?.length > 0 || buzzes.length > 0 || scores.length > 0) && 'Delete all rounds and points?'} onClick=${() => room.act('clear')}>${view.phase === 'closed' && scores.length > 0 && html`<${Button} kind="small" onClick=${() => room.act('finish')}>Finish<//>`}<//>`}`;
 }

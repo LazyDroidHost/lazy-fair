@@ -15,7 +15,9 @@ type Closest struct {
 	Question string
 	Decimals int
 	Target   int64 // In the smallest unit: 12.34 with two decimals is 1234. So nothing is ever rounded.
+	Seconds  int   // To guess. Rooms from before this existed have 0 here.
 	OpenAt   int64
+	EndsAt   int64
 	Guesses  []Guess
 }
 
@@ -25,7 +27,10 @@ type Guess struct {
 	Ms int64
 }
 
-const maxDecimals = 6
+const (
+	maxDecimals = 6
+	closestLate = 400 // For guesses that were on their way when the time ended.
+)
 
 // parseNumber reads what people type, such as 1,234.5 or 12,5, in the smallest unit.
 func parseNumber(text string, decimals int) (int64, error) {
@@ -87,9 +92,17 @@ func (g *Closest) off(guess Guess) int64 {
 	return g.Target - guess.N
 }
 
+// reveal puts the closest guess first, and of two that are as close the faster one.
+func (g *Closest) reveal() {
+	slices.SortStableFunc(g.Guesses, func(a, b Guess) int {
+		return cmp.Or(cmp.Compare(g.off(a), g.off(b)), cmp.Compare(a.Ms, b.Ms))
+	})
+	g.Phase = "done"
+}
+
 func (g *Closest) act(r *Room, m *Member, a Action) error {
 	if a.Do == "guess" {
-		if g.Phase != "open" || a.Round != g.Round || m.Host {
+		if g.Phase != "open" || a.Round != g.Round || m.Host || g.EndsAt > 0 && a.at > g.EndsAt {
 			return nil
 		}
 		n, err := parseNumber(a.Value, g.Decimals)
@@ -120,7 +133,9 @@ func (g *Closest) act(r *Room, m *Member, a Action) error {
 		if a.Round != g.Round || g.Phase == "open" {
 			return nil
 		}
-		*g = Closest{Phase: "open", Round: g.Round + 1, Question: tidy(a.Text, 200), Decimals: a.N, Target: target, OpenAt: now()}
+		seconds := min(max(cmp.Or(a.Seconds, 30), 1), 300)
+		*g = Closest{Phase: "open", Round: g.Round + 1, Question: tidy(a.Text, 200), Decimals: a.N, Target: target, Seconds: seconds, OpenAt: now()}
+		g.EndsAt = g.OpenAt + int64(seconds)*1000
 	case "reveal":
 		if g.Phase != "open" || a.Round != g.Round {
 			return nil
@@ -128,18 +143,15 @@ func (g *Closest) act(r *Room, m *Member, a Action) error {
 		if len(g.Guesses) == 0 {
 			return oops("Nobody has guessed yet.")
 		}
-		slices.SortStableFunc(g.Guesses, func(a, b Guess) int {
-			return cmp.Or(cmp.Compare(g.off(a), g.off(b)), cmp.Compare(a.Ms, b.Ms))
-		})
-		g.Phase = "done"
+		g.reveal()
 	case "new":
-		*g = Closest{Phase: "setup", Round: g.Round + 1, Decimals: g.Decimals}
+		*g = Closest{Phase: "setup", Round: g.Round + 1, Decimals: g.Decimals, Seconds: g.Seconds}
 	}
 	return nil
 }
 
 func (g *Closest) view(r *Room, m *Member) any {
-	view := map[string]any{"phase": g.Phase, "round": g.Round, "question": g.Question, "decimals": g.Decimals, "openAt": g.OpenAt}
+	view := map[string]any{"phase": g.Phase, "round": g.Round, "question": g.Question, "decimals": g.Decimals, "openAt": g.OpenAt, "endsAt": g.EndsAt, "seconds": cmp.Or(g.Seconds, 30)}
 	done := []string{}
 	ranking := []map[string]any{}
 	for _, guess := range g.Guesses {
@@ -163,5 +175,11 @@ func (g *Closest) left(r *Room, id string) {
 	g.Guesses = slices.DeleteFunc(g.Guesses, func(guess Guess) bool { return guess.ID == id })
 }
 
-func (g *Closest) next() int64       { return 0 }
-func (g *Closest) wake(*Room, int64) {}
+func (g *Closest) next() int64 {
+	if g.Phase == "open" && g.EndsAt > 0 {
+		return g.EndsAt + closestLate
+	}
+	return 0
+}
+
+func (g *Closest) wake(r *Room, at int64) { g.reveal() }
