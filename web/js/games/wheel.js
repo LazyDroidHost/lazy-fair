@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, useLayoutEffect, clock, calm, sound, confetti, many, Pic, Face, StartOver, Switch, Waiting } from '../lib.js';
+import { html, useState, useEffect, useRef, useLayoutEffect, clock, calm, sound, confetti, many, Pic, Face, StartOver, Switch, Waiting, Winner } from '../lib.js';
 
 const SPIN = 6500; // The server has the same number.
 const COLORS = ['#ff5a5f', '#ffc933', '#2fb7a3', '#8a5cf0', '#ff7eb6', '#4fbdf0', '#ff914d', '#7cc55a'];
@@ -65,7 +65,7 @@ export function Wheel({ room }) {
       ${isHost ? html`<button type="button" class="spin" disabled=${spinning || !pool.length} onClick=${() => { sound.go(); room.act('spin', { round: view.spin }); }}>Spin</button>` : html`<div class="spin"><${Pic} of="i/star" size="54" /></div>`}
     </div>
     <div class="beside">
-      <div class="verdict" aria-live="polite">${spinning ? html`<h2>Round and round it goes…</h2>` : winner ? html`<div class="winner" key=${view.spin}><${Pic} of="i/crown" size="64" class="crown" /><${Face} who=${winner} size="150" class="bob" /><h2>${winner.id === me ? "It's you!" : winner.name + '!'}</h2></div>`
+      <div class="verdict" aria-live="polite">${spinning ? html`<h2>Round and round it goes…</h2>` : winner ? html`<${Winner} room=${room} ids=${[winner.id]} key=${view.spin}>${winner.id === me ? "It's you!" : winner.name + '!'}<//>`
         : html`<h2>${pool.length ? `${many(pool.length, 'person', 'people')} on the wheel` : 'Nobody is on the wheel'}</h2>${!isHost && html`<p>${room.host.name} will spin it soon. Fingers crossed!</p>`}`}</div>
       ${isHost && html`<div class="panel"><${Switch} on=${view.once} onChange=${(on) => room.act('once', { on })}>Winners leave the wheel, so nobody wins twice<//>
         <p class="small">Tap people on the hill to take them off the wheel, or yourself to get on it.</p></div>`}

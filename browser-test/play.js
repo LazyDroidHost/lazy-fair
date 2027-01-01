@@ -481,7 +481,7 @@ const tests = {
     await g[1].getByText('And the secret number is…').waitFor();
     await shot(g[1], 'closest-rolling-phone');
     await g[1].getByText('You were closest!').waitFor();
-    await host.getByText(`${CHLOE} was closest!`).waitFor();
+    await host.locator('.champion', { hasText: CHLOE }).getByText('was closest!').waitFor();
     await wait(2500);
     await shot(host, 'closest');
     await shot(g[1], 'closest-ranking');
@@ -977,6 +977,9 @@ const tests = {
     await shot(two, 'doodle-show-phone');
     await btn(host, 'Finish').click();
     await one.locator('.podium').waitFor();
+    await wait(1500);
+    await shot(host, 'doodle-podium');
+    await shot(one, 'doodle-podium-phone');
     await btn(host, 'Keep playing').click();
     await btn(host, 'Next artist').click();
     await host.getByText('is choosing a word').waitFor();

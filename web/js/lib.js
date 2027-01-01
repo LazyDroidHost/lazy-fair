@@ -239,9 +239,19 @@ export function Limit({ value, usual, children, onChange }) {
 // Playing is for hosts who want to play along. Most of them only run the big screen.
 export const Playing = ({ room }) => html`<${Switch} on=${room.hostPlays} onChange=${(on) => room.act('hostPlays', { on })}>I'm playing too<//>`;
 
-// Champions puts somebody on the stage, or several if they're equal.
-export const Champions = ({ room, ids, children, crown = true }) => html`<section class="panel center champion"><div class=${'face' + (ids.length > 1 ? ' several' : '')}>${ids.length > 1 ? ids.slice(0, 6).map((id) => html`<${Face} key=${id} who=${room.who(id)} size="96" data-hop=${id} class="bob" />`)
-  : html`${crown && html`<${Pic} of="i/crown" size="64" class="crown" />`}<${Face} who=${room.who(ids[0])} size="200" data-hop=${ids[0]} />`}</div>${children}</section>`;
+// Winner is the same at the end of every game: the animal with a crown, and the name below it, both as big as there is room for.
+// Several who share the place stand side by side, each with their own name.
+export function Winner({ room, ids, crown = true, children }) {
+  const one = room.who(ids[0]);
+  if (ids.length === 1) return html`<div class="winner">${crown && html`<${Pic} of="i/crown" size="64" class="crown" />`}<${Face} who=${one} size="150" class="bob" data-hop=${ids[0]} /><h2>${children || one.name}</h2></div>`;
+  const shown = ids.slice(0, ids.length > 6 ? 5 : 6);
+  return html`<ul class="winner several">${shown.map((id) => html`<li key=${id}>${crown && html`<${Pic} of="i/crown" size="40" class="crown" />`}<${Face} who=${room.who(id)} size="110" class="bob" data-hop=${id} /><b>${room.who(id).name}</b></li>`)}
+    ${ids.length > shown.length && html`<li class="more"><b>and ${ids.length - shown.length} more</b></li>`}</ul>`;
+}
+
+// Champions puts the winner on a stage with golden rays.
+export const Champions = ({ room, ids, children, crown = true }) => html`<section class="panel center champion" aria-live="polite">${ids.length > 1 ? html`<${Winner} room=${room} ids=${ids} crown=${crown} />`
+  : html`<div class="face">${crown && html`<${Pic} of="i/crown" size="64" class="crown" />`}<${Face} who=${room.who(ids[0])} size="200" data-hop=${ids[0]} /></div><h2>${room.who(ids[0]).name}</h2>`}${children}</section>`;
 
 // Scores is a list of points, the best first.
 export const Scores = ({ room, scores, title = 'Points' }) => {
@@ -264,15 +274,19 @@ export const medal = (i) => i < 3 ? html`<${Pic} of=${['i/1st-place-medal', 'i/2
 export const places = (list) => list.map((one) => ({ ...one, place: 1 + list.findIndex((other) => other.score === one.score) }));
 
 // Podium is the end of a game. It gets everybody with their score, the best first. Equal scores share a step.
+// The winners stand above all steps, so that their names have the whole width, also on a phone.
 export function Podium({ room, people }) {
   const all = places(people), mine = all.find((p) => p.id === room.me);
-  const steps = [2, 1, 3].map((place) => [place, all.filter((p) => p.score > 0 && p.place === place)]).filter(([, on]) => on.length);
-  if (!steps.length) return html`<${Waiting} of="i/loudly-crying-face" title="Nobody got a point">There is always a next time.<//>`;
-  return html`<div class="podium">${steps.map(([place, on]) => html`<div class=${'step p' + (place - 1)} key=${place}>
-      <div class="ontop">${on.slice(0, 4).map((p) => html`<${Face} key=${p.id} who=${room.who(p.id)} size=${on.length > 1 ? 58 : place === 1 ? 116 : 84} class="bob" />`)}</div>
-      ${on.slice(0, on.length > 4 ? 3 : 4).map((p) => html`<b key=${p.id}>${room.who(p.id).name}</b>`)}${on.length > 4 && html`<b>and ${on.length - 3} more</b>`}
-      <div class="block"><${Pic} of=${['i/1st-place-medal', 'i/2nd-place-medal', 'i/3rd-place-medal'][place - 1]} size="150" class="medal" /><span>${on[0].score.toLocaleString('en-US')}</span></div></div>`)}</div>
-    ${mine && html`<p class="lead center">${!mine.score ? 'No points this time.' : mine.place > 1 ? `You came ${nth(mine.place)}.` : all.filter((p) => p.place === 1).length > 1 ? 'You won, side by side!' : 'You won! Take a bow.'}</p>`}`;
+  const [first, ...others] = [1, 2, 3].map((place) => [place, all.filter((p) => p.score > 0 && p.place === place)]).filter(([, on]) => on.length);
+  if (!first) return html`<${Waiting} of="i/loudly-crying-face" title="Nobody got a point">There is always a next time.<//>`;
+  const block = (place, score) => html`<div class="block"><${Pic} of=${['i/1st-place-medal', 'i/2nd-place-medal', 'i/3rd-place-medal'][place - 1]} size="90" class="medal" /><span>${score.toLocaleString('en-US')}</span></div>`;
+  return html`<div class="podium"><${Winner} room=${room} ids=${first[1].map((p) => p.id)} />
+    <div class=${'steps' + (others.length ? '' : ' alone')}><div class="step p0">${block(1, first[1][0].score)}</div>
+      ${others.map(([place, on]) => html`<div class=${'step p' + (place - 1)} key=${place}>
+        <div class="ontop">${on.slice(0, 4).map((p) => html`<${Face} key=${p.id} who=${room.who(p.id)} size=${on.length > 1 ? 58 : 92} class="bob" />`)}</div>
+        ${on.slice(0, on.length > 4 ? 3 : 4).map((p) => html`<b key=${p.id}>${room.who(p.id).name}</b>`)}${on.length > 4 && html`<b>and ${on.length - 3} more</b>`}
+        ${block(place, on[0].score)}</div>`)}</div></div>
+    ${mine && html`<p class="lead center">${!mine.score ? 'No points this time.' : mine.place > 1 ? `You came ${nth(mine.place)}.` : first[1].length > 1 ? 'You won, side by side!' : 'You won! Take a bow.'}</p>`}`;
 }
 
 export async function copy(text, say) {

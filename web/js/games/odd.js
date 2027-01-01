@@ -39,8 +39,7 @@ export function Odd({ room }) {
     const counts = {};
     for (const id of Object.values(view.votes || {})) counts[id] = (counts[id] || 0) + 1;
     const rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-    const name = view.who === me ? 'You were' : room.who(view.who).name + ' was';
-    return html`${view.gone ? html`<${Waiting} of="i/flying-saucer" title="The odd one out has run away!">That settles it.<//>` : html`<${Champions} room=${room} ids=${[view.who]} crown=${!view.caught}><p class="lead">${name} the odd one out</p><h2 class="big" aria-live="polite">${view.caught ? 'Caught!' : 'And nobody noticed!'}</h2><//>`}
+    return html`${view.gone ? html`<${Waiting} of="i/flying-saucer" title="The odd one out has run away!">That settles it.<//>` : html`<${Champions} room=${room} ids=${[view.who]} crown=${!view.caught}><p class="lead">${view.who === me ? 'You were' : 'was'} the odd one out</p><p class="call">${view.caught ? 'Caught!' : 'And nobody noticed!'}</p><//>`}
       <section class="panel center"><p>The secret word was</p><p class="huge word plop">${view.word}</p></section>
       ${rows.length > 0 && html`<section class="panel"><h2>The votes</h2><ol class="ranking">${rows.map(([id, n]) => html`<li key=${id} class=${id === view.who ? 'right' : ''}><${Face} who=${room.who(id)} size="48" /><b class="name">${room.who(id).name}</b>
         <span class="voters">${view.players.filter((p) => view.votes[p] === id).slice(0, 8).map((p) => html`<${Face} key=${p} who=${room.who(p)} size="32" title=${room.who(p).name} />`)}</span><b class="value">${n}</b></li>`)}</ol></section>`}

@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useDo, useShow, sound, many, seconds, confetti, Pic, Face, Button, Stepper, StartOver, Countdown, Waiting, medal } from '../lib.js';
+import { html, useState, useEffect, useDo, useShow, sound, many, seconds, confetti, Pic, Face, Button, Stepper, StartOver, Champions, Countdown, Waiting, medal } from '../lib.js';
 
 function Setup({ room }) {
   const [question, setQuestion] = useState('');
@@ -63,8 +63,7 @@ export function Closest({ room }) {
   if (rolling) return html`${title}<section class="panel center target"><p aria-live="polite">And the secret number is…</p><${Rolling} shape=${view.target} /></section>`;
   const best = ranking[0];
   return html`${title}<div class="reveal"><section class="panel center target"><p>The secret number was</p><p class="huge plop">${view.target}</p>${!best && html`<h2>Nobody guessed.</h2>`}</section>
-    ${best && html`<section class="panel center champion"><div class="face"><${Pic} of="i/crown" size="64" class="crown" /><${Face} who=${room.who(best.id)} size="200" data-hop=${best.id} /></div>
-      <h2 class="big" aria-live="polite">${best.id === me ? (best.off === '0' ? 'You got it exactly!' : 'You were closest!') : `${room.who(best.id).name} ${best.off === '0' ? 'got it exactly!' : 'was closest!'}`}</h2></section>`}</div>
+    ${best && html`<${Champions} room=${room} ids=${[best.id]}><p class="lead">${best.id === me ? 'You ' : ''}${best.off === '0' ? 'got it exactly!' : best.id === me ? 'were closest!' : 'was closest!'}</p><//>`}</div>
     ${best && html`<section class="panel"><ol class="ranking">${ranking.map((g, i) => html`<li key=${g.id} class=${(i === 0 ? 'right' : '') + (i === mine ? ' me' : '')}>${medal(i)}<${Face} who=${room.who(g.id)} size="48" /><b class="name">${room.who(g.id).name}</b>
       <span class="time"><b class="value">${g.value}</b><small>${g.off === '0' ? 'exactly right' : 'off by ' + g.off}</small><small>${ranking.some((o, j) => j !== i && o.off === g.off) ? 'after ' + seconds(g.ms) : ''}</small></span></li>`)}</ol></section>`}
     ${isHost && html`<${StartOver} kind="big" onClick=${() => room.act('new')} />`}`;

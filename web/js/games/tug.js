@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, useDo, useClock, quick, sound, many, shake, confetti, Pic, Face, Button, StartOver, Countdown, Playing, Waiting } from '../lib.js';
+import { html, useState, useEffect, useRef, useDo, useClock, quick, sound, many, shake, confetti, Pic, Face, Button, StartOver, Champions, Countdown, Playing, Waiting } from '../lib.js';
 
 const TEAMS = [['Strawberries', 'i/strawberry'], ['Blueberries', 'i/blueberries']];
 
@@ -52,9 +52,11 @@ export function Tug({ room }) {
     ${isHost && html`<section class="panel center"><p>Everybody taps as fast as they can. The average of a team counts, so the teams don't have to be equal.</p>${settings}
       <${Button} kind="big" busy=${uneven} onClick=${start}>Grab the rope!<//>${uneven && html`<p>Both teams need at least one player.</p>`}<${Playing} room=${room} /></section>`}`;
   const best = done ? Object.entries(view.pulls || {}).sort((a, b) => b[1] - a[1])[0] : null;
+  const winners = done && view.winner >= 0 ? [...view.teams[view.winner]].sort((a, b) => (view.pulls?.[b] || 0) - (view.pulls?.[a] || 0)) : [];
+  const verdict = done && html`<h2 class="big">${view.winner < 0 ? 'Nobody moved an inch!' : `The ${TEAMS[view.winner][0]} win!`}</h2>${best && html`<p class="lead">The strongest thumb: ${best[0] === me ? 'yours' : room.who(best[0]).name}, with ${many(best[1], 'tap')}</p>`}`;
   return html`${pulling && !count && html`<${Countdown} view=${view} key=${view.round} />`}
     <${Rope} room=${room} rope=${done ? view.rope : rope} />
-    ${done && html`<div class="verdict" aria-live="polite"><h2 class="big">${view.winner < 0 ? 'Nobody moved an inch!' : `The ${TEAMS[view.winner][0]} win!`}</h2>${best && html`<p class="lead">The strongest thumb: ${best[0] === me ? 'yours' : room.who(best[0]).name}, with ${many(best[1], 'tap')}</p>`}</div>`}
+    ${done && (winners.length ? html`<${Champions} room=${room} ids=${winners}>${verdict}<//>` : html`<div class="verdict" aria-live="polite">${verdict}</div>`)}
     ${pulling && (side >= 0 ? html`<${Pull} room=${room} open=${open} count=${count} over=${now >= view.endsAt} />` : html`<div class="verdict">${count ? html`<div class="three" key=${count}>${count}</div>` : html`<h2>Pull! Pull! Pull!</h2>`}</div>`)}
     ${done && isHost && html`<div class="row middle"><${Button} kind="big" busy=${uneven} onClick=${start}>Again!<//></div>${settings}`}
     ${done && html`<${Teams} room=${room} />`}
