@@ -362,7 +362,7 @@ const tests = {
     await btn(host, 'Paste or copy as text').click();
     const text = host.getByLabel('Questions', { exact: true });
     await shot(host, 'quiz-text', false);
-    await text.fill(await text.inputValue() + '\n\n(5) True?\n- No\n* Yes');
+    await text.fill((pictures ? '' : '(60) ') + await text.inputValue() + '\n\n(5) True?\n- No\n* Yes'); // Slow machines need more time for all the pictures.
     await btn(host, 'Use these').click();
     await btn(host, 'Start the quiz').click();
     await g[0].locator('.three').waitFor();
@@ -432,7 +432,8 @@ const tests = {
   },
 };
 
-await Promise.all(Object.keys(tests).filter((name) => !only.length || only.includes(name)).map(async (name) => {
+const games = Object.keys(tests).filter((name) => !only.length || only.includes(name));
+const play = async (name) => {
   const start = Date.now();
   try {
     await tests[name]();
@@ -440,7 +441,9 @@ await Promise.all(Object.keys(tests).filter((name) => !only.length || only.inclu
   } catch (e) {
     problems.push(`${name}: ${e.message.slice(0, 900)}`);
   }
-}));
+};
+// All at the same time, or as many as JOBS says.
+await Promise.all([...Array(Number(process.env.JOBS) || games.length)].map(async () => { while (games.length) await play(games.shift()); }));
 
 if (pictures && !problems.length) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });

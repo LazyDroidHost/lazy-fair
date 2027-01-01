@@ -30,6 +30,16 @@ jobs:
   # Plays every game in a real browser, with a host and some guests.
   browser:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: computer, engine: chromium, script: test }
+          - { name: phones, engine: chromium, script: phones }
+          - { name: iphones, engine: webkit, script: phones, jobs: 2 } # It's slow here.
+    env:
+      ENGINE: ${{ matrix.engine }}
+      JOBS: ${{ matrix.jobs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -38,12 +48,12 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
-      - run: npm ci && npx playwright install --with-deps --only-shell chromium webkit && npm test && npm run phones && ENGINE=webkit npm run phones
+      - run: npm ci && npx playwright install --with-deps --only-shell ${{ matrix.engine }} && npm run ${{ matrix.script }}
         working-directory: browser-test
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: browser-test
+          name: browser-test-${{ matrix.name }}
           path: browser-test/shots*
 
   build:
