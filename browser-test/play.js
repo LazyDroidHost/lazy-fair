@@ -146,6 +146,10 @@ const settle = (page) => page.evaluate(() => document.getAnimations().forEach((a
 async function shot(page, name, whole = true) {
   const broken = await page.evaluate(() => {
     hold(true);
+    // A fast computer only has short times. The pages need room for the longest ones, too.
+    const texts = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT);
+    window.before = [];
+    while (texts.nextNode()) if (/^(after )?\+?\d+\.\d{3} s$/.test(texts.currentNode.data)) { window.before.push([texts.currentNode, texts.currentNode.data]); texts.currentNode.data = texts.currentNode.data.replace(/\d+\.\d{3}/, '299.999'); }
     document.getElementById('confetti').replaceChildren(); // It's in front of what we want to see.
     return [...document.images].filter((i) => i.complete && !i.naturalWidth).map((i) => i.src);
   });
@@ -160,6 +164,7 @@ async function shot(page, name, whole = true) {
     await settle(page);
     for (const wrong of await page.evaluate(look)) problems.push(`${name}, ${width} wide: ${wrong}`);
   }
+  await page.evaluate(() => window.before.forEach(([text, was]) => { text.data = was; }));
   await page.setViewportSize(size);
   await settle(page);
   if (pictures) await page.evaluate(() => scrollTo(0, 0));

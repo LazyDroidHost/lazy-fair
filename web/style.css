@@ -757,6 +757,12 @@ label.full { width: 100%; }
 }
 
 @media (max-width: 350px) {
+  .ranking li { column-gap: 5px; padding-inline: 7px 9px; }
+  .ranking li > img:nth-child(2) { width: 28px; }
+  .ranking .name { font-size: .86rem; }
+  .ranking .time { font-size: .86rem; max-width: 6.9rem; }
+  .ranking .value { font-size: 1rem; }
+  .time small { font-size: .74rem; }
   .bar { gap: 5px; padding-inline: 8px; }
   .bar .chip { padding-inline: 9px; }
   .bar .codechip img { display: none; }
