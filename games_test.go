@@ -93,6 +93,26 @@ func want[T comparable](t *testing.T, what string, got, wanted T) {
 func TestRps(t *testing.T) {
 	p := newPlay(t, "rps", 3)
 	g := p.room.Rps
+	p.do(1, Action{Do: "any"})
+	want(t, "fighters after a guest wants any two", g.Fighters, [2]string{})
+	for c := range p.room.conns { // Somebody who isn't here can't fight.
+		if c.member == p.room.Members[3] {
+			delete(p.room.conns, c)
+			defer func() { p.room.conns[c] = true }()
+		}
+	}
+	chosen := map[string]int{}
+	for range 3000 {
+		p.do(0, Action{Do: "any"})
+		chosen[g.Fighters[0]]++
+		chosen[g.Fighters[1]]++
+	}
+	for who := range 3 {
+		if n := chosen[p.id(who)]; n < 1850 || n > 2150 {
+			t.Errorf("person %d was chosen %d times instead of about 2000", who, n)
+		}
+	}
+	want(t, "people who were chosen", len(chosen), 3)
 	if p.try(1, Action{Do: "start", IDs: []string{p.id(0), p.id(1)}, N: 2}) == nil {
 		t.Error("a guest can start a fight")
 	}

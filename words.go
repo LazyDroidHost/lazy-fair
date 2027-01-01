@@ -1,7 +1,6 @@
 package main
 
 import (
-	"math/rand/v2"
 	"slices"
 	"strings"
 )
@@ -28,7 +27,7 @@ func unused(words []string, used *[]string, n int) []string {
 	if len(rest) < n {
 		rest, *used = slices.Clone(words), nil
 	}
-	rand.Shuffle(len(rest), func(i, j int) { rest[i], rest[j] = rest[j], rest[i] })
+	dice.Shuffle(len(rest), func(i, j int) { rest[i], rest[j] = rest[j], rest[i] })
 	*used = append(*used, rest[:n]...)
 	return rest[:n]
 }

@@ -287,6 +287,9 @@ const tests = {
     const [host, ben, chloe] = await room('rps', 2);
     await booth(host, 'Rock Paper Scissors');
     await shot(ben, 'rps-wait-phone');
+    await btn(host, 'Any two').click();
+    await host.locator('.picker[aria-pressed="true"]').nth(1).waitFor();
+    for (const picker of await host.locator('.picker').all()) if (await picker.getAttribute('aria-pressed') === 'true') await picker.click();
     await host.locator('.picker').nth(0).click();
     await host.locator('.picker').nth(1).click();
     if (phones) await host.getByRole('radio', { name: '5 rounds' }).click(); // The most stars.

@@ -90,7 +90,7 @@ func (g *Bingo) draw() {
 			rest = append(rest, n)
 		}
 	}
-	g.Called = append(g.Called, rest[rand.IntN(len(rest))])
+	g.Called = append(g.Called, rest[dice.IntN(len(rest))])
 	g.run(g.NextAt > 0)
 }
 
@@ -146,7 +146,7 @@ func (g *Bingo) act(r *Room, m *Member, a Action) error {
 		if len(r.drawable()) == 0 {
 			return oops("Nobody is playing yet.")
 		}
-		*g = Bingo{Phase: "play", Round: g.Round + 1, Full: a.On, Seed: rand.Uint64(), Marks: map[string]uint32{}, Seconds: cmp.Or(g.Seconds, bingoSlow)}
+		*g = Bingo{Phase: "play", Round: g.Round + 1, Full: a.On, Seed: dice.Uint64(), Marks: map[string]uint32{}, Seconds: cmp.Or(g.Seconds, bingoSlow)}
 		g.pace(a.Seconds)
 		g.run(true)
 	case "call":

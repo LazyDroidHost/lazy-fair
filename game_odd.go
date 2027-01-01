@@ -1,7 +1,6 @@
 package main
 
 import (
-	"math/rand/v2"
 	"slices"
 	"strings"
 )
@@ -127,7 +126,7 @@ func (g *Odd) act(r *Room, m *Member, a Action) error {
 				g.Topic = topic
 			}
 		}
-		g.Players, g.Odd, g.Gone = players, players[rand.IntN(len(players))], false
+		g.Players, g.Odd, g.Gone = players, players[dice.IntN(len(players))], false
 		line := shuffled(players)
 		g.Queue, g.Said, g.Votes = nil, nil, map[string]string{}
 		for range g.Hints {

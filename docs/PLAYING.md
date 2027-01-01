@@ -230,7 +230,8 @@ Everybody is on the wheel. Tap **Spin**, and all phones see the same wheel turn.
 
 <img src="images/wheel.webp" alt="The wheel, with its winner wearing a crown." width="720">
 
-The winner is drawn by the server, and everybody has the same chance. The wheel only shows it.
+The winner is drawn by the server, and everybody has the same chance. The wheel only shows it. Like all draws in LazyFair, it uses the secure random numbers of
+the operating system, the same ones that passwords are made from.
 
 ### Group Mixer
 

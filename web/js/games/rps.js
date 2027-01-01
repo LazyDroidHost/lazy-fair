@@ -10,13 +10,14 @@ function Setup({ room }) {
   const [time, setTime] = useState(room.view.seconds);
   // With only one guest, it's clear who fights.
   useEffect(() => { if (everybody.length === 2) setChosen(everybody.map((p) => p.id)); }, [everybody.length]);
+  useDo(room.view.round, () => setChosen(room.view.fighters)); // Chance has chosen.
   const fighters = chosen.filter((id) => everybody.some((p) => p.id === id));
   const toggle = (id) => { sound.pop(); setChosen(fighters.includes(id) ? fighters.filter((f) => f !== id) : [...fighters.slice(-1), id]); };
   return html`<div class="panel center">
     <h2>Who fights?</h2>
     ${everybody.length < 2 ? html`<p>You need somebody to fight. Let a guest scan the code first.</p>` : html`
       <div class="pickers">${everybody.map((p) => html`<button type="button" key=${p.id} class="picker" aria-pressed=${fighters.includes(p.id)} onClick=${() => toggle(p.id)}><${Face} who=${p} size="64" />${p.name}</button>`)}</div>
-      ${everybody.length > 2 && html`<${Button} kind="small plain" onClick=${() => { sound.hop(); setChosen([...everybody].sort(() => Math.random() - 0.5).slice(0, 2).map((p) => p.id)); }}><${Pic} of="i/game-die" size="26" />Any two<//>`}
+      ${everybody.length > 2 && html`<${Button} kind="small plain" onClick=${() => { sound.hop(); room.act('any'); }}><${Pic} of="i/game-die" size="26" />Any two<//>`}
       <h3>Who wins first</h3><${Choice} label="Wins needed" value=${target} onChange=${setTarget} options=${[[1, 'One round'], [2, '2 rounds'], [3, '3 rounds'], [5, '5 rounds']]} />
       <div class="row middle"><span>Seconds to choose, each round</span><${Stepper} label="Seconds to choose" value=${time} most=${5} onChange=${setTime} /></div>
       <${Button} kind="big" busy=${fighters.length !== 2} onClick=${() => { sound.go(); room.act('start', { ids: fighters, n: target, seconds: time }); }}>Fight!<//>`}

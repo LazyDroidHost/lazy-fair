@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -107,7 +106,7 @@ func (h *hub) open(name, avatar, password string) (*Room, string, error) {
 	for r.Code == "" || h.rooms[r.Code] != nil {
 		code := make([]byte, 5)
 		for i := range code {
-			code[i] = codeLetters[rand.IntN(len(codeLetters))]
+			code[i] = codeLetters[dice.IntN(len(codeLetters))]
 		}
 		r.Code = string(code)
 	}

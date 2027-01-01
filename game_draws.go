@@ -1,12 +1,11 @@
 package main
 
 import (
-	"math/rand/v2"
 	"slices"
 )
 
 func shuffled(ids []string) []string {
-	rand.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
+	dice.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
 	return ids
 }
 
@@ -49,7 +48,7 @@ func (g *Wheel) act(r *Room, m *Member, a Action) error {
 			return oops("There is nobody on the wheel.")
 		}
 		g.Spin++
-		g.IDs, g.Winner, g.Land, g.At = ids, rand.IntN(len(ids)), 0.12+0.76*rand.Float64(), now()
+		g.IDs, g.Winner, g.Land, g.At = ids, dice.IntN(len(ids)), 0.12+0.76*dice.Float64(), now()
 		g.Won = append([]string{ids[g.Winner]}, g.Won...)
 		g.Won = g.Won[:min(len(g.Won), 1000)]
 	case "once":
@@ -99,7 +98,7 @@ func makeGroups(ids []string, size int, fewer bool) []Group {
 	if fewer {
 		n = max(len(ids)/size, 1)
 	}
-	moods, foods := rand.Perm(len(groupMoods)), rand.Perm(len(groupFoods))
+	moods, foods := dice.Perm(len(groupMoods)), dice.Perm(len(groupFoods))
 	groups := make([]Group, n)
 	for i := range groups {
 		// With more groups than foods, the second round of foods gets other moods.

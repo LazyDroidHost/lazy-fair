@@ -80,6 +80,16 @@ func (g *Rps) act(r *Room, m *Member, a Action) error {
 		}
 		g.Target, g.Seconds = min(max(a.N, 1), 10), min(max(cmp.Or(a.Seconds, 3), 1), 5)
 		g.begin(a.IDs[0], a.IDs[1])
+	case "any": // Chance chooses two of those who are here.
+		if !m.Host || g.Phase != "setup" {
+			return nil
+		}
+		here := r.those(func(id string) bool { return r.online(r.member(id)) })
+		if len(here) < 2 {
+			return oops("You need two people who are here.")
+		}
+		g.Fighters = [2]string(shuffled(here)[:2])
+		g.Round++ // So the page also hears of it if it's the same two again.
 	case "pick":
 		if g.Phase != "pick" || side < 0 || a.Round != g.Round || g.Picks[side] != "" || rpsBeats[a.Text] == "" {
 			return nil

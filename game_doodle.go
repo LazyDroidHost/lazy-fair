@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"math/rand/v2"
 	"slices"
 	"strings"
 	"unicode"
@@ -208,7 +207,7 @@ func (g *Doodle) act(r *Room, m *Member, a Action) error {
 			g.Drew = nil
 			rest = without(players, g.Artist)
 		}
-		g.Artist = rest[rand.IntN(len(rest))]
+		g.Artist = rest[dice.IntN(len(rest))]
 		g.Drew = append(g.Drew, g.Artist)
 		g.Words, g.Word = unused(doodleWords, &g.Used, 3), ""
 		g.Found, g.Tries, g.Phase = map[string]int{}, nil, "choose"

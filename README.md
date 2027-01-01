@@ -41,6 +41,7 @@ Open a room, show the QR code, and play. <strong>No app, no accounts, no ads.</s
 - 📱 **Scan and play.** Guests need a browser and a name. Then they pick an animal, and it gets on the Ferris wheel
 - 🎪 **One room for the whole evening.** Go from the quiz to the raffle to the groups. Nobody has to join again
 - ⚡ **Fair buzzers.** LazyFair measures how slow each phone's connection is, and takes that off its time
+- 🎲 **Fair draws.** Winners, teams and groups come from the secure random numbers of the operating system, and everybody has the same chance
 - 🤫 **No peeking.** Right answers and secret numbers only reach the phones when it's time
 - 🔒 **Private rooms.** Put a password on yours, and it's also yours to close
 - 🐢 **Tiny.** One program of about 9 MB. No database and no other servers, so it also works in a cabin without internet

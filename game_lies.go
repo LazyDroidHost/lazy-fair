@@ -1,7 +1,6 @@
 package main
 
 import (
-	"math/rand/v2"
 	"strings"
 )
 
@@ -96,11 +95,11 @@ func (g *Lies) act(r *Room, m *Member, a Action) error {
 		if a.Seconds > 0 {
 			g.Seconds = min(max(a.Seconds, 5), 300)
 		}
-		g.Who = ready[rand.IntN(len(ready))]
+		g.Who = ready[dice.IntN(len(ready))]
 		sheet := g.Sheets[g.Who]
 		sheet.Told = true
 		lines := [3]string{sheet.Truths[0], sheet.Truths[1], sheet.Lie}
-		for to, from := range rand.Perm(3) {
+		for to, from := range dice.Perm(3) {
 			if g.Lines[to] = lines[from]; from == 2 {
 				g.Lie = to
 			}
