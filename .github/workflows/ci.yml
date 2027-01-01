@@ -38,13 +38,13 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
-      - run: npm ci && npx playwright install --with-deps --only-shell chromium && npm test
+      - run: npm ci && npx playwright install --with-deps --only-shell chromium webkit && npm test && npm run phones && ENGINE=webkit npm run phones
         working-directory: browser-test
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-test
-          path: browser-test/shots
+          path: browser-test/shots*
 
   build:
     runs-on: ubuntu-latest

@@ -1,4 +1,4 @@
-import { html, render, useState, useEffect, useRef, useMemo, AVATARS, pick, calm, many, store, api, sound, Pic, Face, Button, Dialog, Switch, copy, FerrisWheel } from './lib.js';
+import { html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, AVATARS, pick, calm, many, store, api, sound, Pic, Face, Button, Dialog, Switch, copy, FerrisWheel } from './lib.js';
 import { Line } from './net.js';
 import { Rps } from './games/rps.js';
 import { Buzzer } from './games/buzzer.js';
@@ -122,7 +122,7 @@ function Home({ go }) {
       </div>
       <${FerrisWheel} riders=${riders} />
     </section>
-    ${mine.length > 0 && html`<section class="panel mine"><h2>Your rooms</h2><ul>${mine.map(([c, r]) => html`<li key=${c}>
+    ${mine.length > 0 && html`<section class="panel myrooms"><h2>Your rooms</h2><ul>${mine.map(([c, r]) => html`<li key=${c}>
       <button type="button" class="ticketlet" onClick=${() => go(c)}><b>${c}</b><span>${r.host ? 'You are the host' : 'as ' + (r.name || 'a guest')}</span></button>
       <button type="button" class="close" aria-label=${`Take ${c} off this list`} onClick=${() => { if (confirm(`Take ${c} off this list? Without your private link, you can't get back to your place in it.`)) { rooms.forget(c); again((n) => n + 1); } }}>×</button></li>`)}</ul></section>`}
     <section aria-label="The games"><div class="booths">${Object.keys(GAMES).map((id) => html`<${Booth} id=${id} />`)}</div></section>
@@ -154,7 +154,7 @@ function Invite({ code, password, say }) {
   const link = `${location.origin}/r/${code}`;
   return html`<div class="ticket">
     <img class="qr" src=${`/api/rooms/${code}/qr.svg`} alt=${`QR code of ${link}`} width="220" height="220" />
-    <div class="stub"><span>Room code</span><b class="code">${code}</b><span class="link">${link.replace(/^https?:\/\//, '')}</span>
+    <div class="stub"><span>Room code</span><b class="code">${code}</b><span class="link">${link.replace(/^https?:\/\//, '').split(/(?=\/r\/)/).map((part) => html`<wbr />${part}`)}</span>
       ${password && html`<span class="lock"><${Pic} of="i/locked" size="22" />Guests need the password</span>`}
       <div class="row"><${Button} kind="small" onClick=${() => copy(link, say)}>Copy link<//>
       ${navigator.share && html`<${Button} kind="small plain" onClick=${() => navigator.share({ title: 'LazyFair', text: `Come and play! Room ${code}`, url: link }).catch(() => {})}>Share<//>`}</div></div>
@@ -236,7 +236,13 @@ function Room({ code, token, go }) {
   }, [toast]);
 
   const game = state?.game || '';
-  useEffect(() => { document.documentElement.dataset.game = game; scrollTo(0, 0); return () => { document.documentElement.dataset.game = ''; }; }, [game]);
+  useLayoutEffect(() => { document.documentElement.dataset.game = game; scrollTo(0, 0); return () => { document.documentElement.dataset.game = ''; }; }, [game]);
+  useEffect(() => { // The top bar needs something behind it as soon as the page moves below it.
+    const moved = () => document.documentElement.classList.toggle('scrolled', scrollY > 6);
+    moved();
+    addEventListener('scroll', moved, { passive: true });
+    return () => { removeEventListener('scroll', moved); document.documentElement.classList.remove('scrolled'); };
+  }, []);
 
   // The screen stays on while the page is open. Nobody wants to unlock a phone to buzz.
   useEffect(() => {
@@ -271,7 +277,7 @@ function Room({ code, token, go }) {
   const Play = GAMES[game]?.play;
   const person = open.startsWith('person:') && people.get(open.slice(7));
   return html`<header class="bar">
-      ${room.isHost && game ? html`<button type="button" class="chip" onClick=${() => act('goto', { game: '' })}>‹ All booths</button>` : html`<b class="logo small">Lazy<span>Fair</span></b>`}
+      ${room.isHost && game ? html`<button type="button" class="chip" aria-label="All booths" onClick=${() => act('goto', { game: '' })}>‹ <span class="wide">All booths</span><span class="slim">Booths</span></button>` : html`<b class="logo small">Lazy<span>Fair</span></b>`}
       <span class="gap"></span>
       <button type="button" class="chip codechip" aria-label=${`Room ${code}, invite people`} onClick=${() => setOpen('invite')}><${Pic} of="i/ticket" size="26" />${code}</button>
       <button type="button" class="chip" aria-label=${muted ? 'Sound on' : 'Sound off'} onClick=${() => { sound.muted = !muted; setMuted(!muted); sound.pop(); }}><${Pic} of=${muted ? 'i/muted-speaker' : 'i/speaker-high-volume'} size="26" /></button>

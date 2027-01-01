@@ -6,4 +6,5 @@
 /ldh-app.zip*
 node_modules/
 /browser-test/shots/
+/browser-test/shots-phones/
 .DS_Store

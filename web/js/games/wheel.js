@@ -69,7 +69,7 @@ export function Wheel({ room }) {
         : html`<h2>${pool.length ? `${many(pool.length, 'person', 'people')} on the wheel` : 'Nobody is on the wheel'}</h2>${!isHost && html`<p>${room.host.name} will spin it soon. Fingers crossed!</p>`}`}</div>
       ${isHost && html`<div class="panel"><${Switch} on=${view.once} onChange=${(on) => room.act('once', { on })}>Winners leave the wheel, so nobody wins twice<//>
         <p class="small">Tap people on the hill to take them off the wheel, or yourself to get on it.</p></div>`}
-      ${won.length > 0 && html`<div class="panel"><h3>Winners so far</h3><ol class="won" reversed start=${won.length}>${won.slice(0, 20).map((id, i) => html`<li key=${won.length - i}><${Face} who=${room.who(id)} size="32" />${room.who(id).name}</li>`)}</ol>
+      ${won.length > 0 && html`<div class="panel"><h3>Winners so far</h3><ol class="winners" reversed start=${won.length}>${won.slice(0, 20).map((id, i) => html`<li key=${won.length - i}><${Face} who=${room.who(id)} size="32" />${room.who(id).name}</li>`)}</ol>
         ${isHost && !spinning && html`<${Button} kind="small plain" onClick=${() => room.act('clear')}>Start over<//>`}</div>`}
     </div></div>`;
 }

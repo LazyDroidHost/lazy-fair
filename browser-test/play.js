@@ -1,6 +1,7 @@
 // Plays every game in a real browser, with a host on a computer and guests on phones, all at the same time.
 //
 //   npm test                  everything, or some of it: npm test -- quiz santa
+//   npm run phones            the same with the host on a phone too, and with long names
 //   npm run pictures          also makes the pictures in docs/images
 //   ENGINE=webkit npm test    in the engine of Safari, or ENGINE=firefox
 //
@@ -14,10 +15,11 @@ import * as playwright from 'playwright';
 const here = import.meta.dirname;
 const words = process.argv.slice(2);
 const pictures = words.includes('--pictures');
+const phones = words.includes('--phones');
 const only = words.filter((w) => !w.startsWith('--'));
 const engine = process.env.ENGINE || 'chromium';
 const work = mkdtempSync(join(tmpdir(), 'lazy-fair-'));
-const shots = join(here, 'shots');
+const shots = join(here, phones ? 'shots-phones' : 'shots');
 rmSync(shots, { recursive: true, force: true });
 mkdirSync(shots, { recursive: true });
 
@@ -31,8 +33,13 @@ for (let i = 0; i < 50; i++) { try { await fetch(local + '/healthz'); break; } c
 const URL = pictures ? 'http://fair.example.com' : local;
 const browser = await playwright[engine].launch(pictures ? { args: [`--host-resolver-rules=MAP fair.example.com:80 127.0.0.1:${PORT}`] } : {});
 
-const DESK = { width: 1180, height: 800 }, PHONE = { width: 390, height: 800 };
-const ANIMALS = { Ana: 'fox', Ben: 'panda', 'Chloé': 'frog', 'Dong-hyun': 'tiger-face', 'Eñe': 'unicorn', Fatima: 'penguin', Gus: 'octopus' };
+const PHONE = phones ? { width: 360, height: 740 } : { width: 390, height: 800 }, DESK = phones ? PHONE : { width: 1180, height: 800 };
+const WIDTHS = [320, 360, 393, 430]; // A small old phone, and what most people have.
+const MORE = phones ? [[740, 360], [820, 1100]] : []; // A phone on its side, and a tablet.
+// The longest names that people can have, and short ones next to them.
+const NAMES = phones ? ['Maximiliana-Josefina', 'Bartholomew Wigglebu', 'Jo', 'WWWWWWWWWWWWWWWWWWWW', 'Eñe', 'Fatima', 'Gus'] : ['Ana', 'Ben', 'Chloé', 'Dong-hyun', 'Eñe', 'Fatima', 'Gus'];
+const [ANA, BEN, CHLOE, DONG] = NAMES;
+const ANIMALS = Object.fromEntries(NAMES.map((name, i) => [name, ['fox', 'panda', 'frog', 'tiger-face', 'unicorn', 'penguin', 'octopus'][i]]));
 const problems = [];
 // What browsers say that isn't our mistake: the wrong password that we try, a font that Firefox repairs, a room that isn't
 // there, and the style that Playwright adds for a picture in WebKit.
@@ -43,7 +50,7 @@ function wait(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 async function open(label, name, size) {
   // Each comes from an address of their own, as on the internet.
-  const context = await browser.newContext({ viewport: size, deviceScaleFactor: pictures ? 2 : 1, hasTouch: size === PHONE, extraHTTPHeaders: { 'X-Forwarded-For': `10.0.0.${++visitors}` } });
+  const context = await browser.newContext({ viewport: size, deviceScaleFactor: pictures ? 2 : 1, hasTouch: size === PHONE, isMobile: phones && engine !== 'firefox', extraHTTPHeaders: { 'X-Forwarded-For': `10.0.0.${++visitors}` } });
   await context.addInitScript((me) => { if (!localStorage.getItem('fair:me')) localStorage.setItem('fair:me', JSON.stringify(me)); }, { avatar: ANIMALS[name] });
   const page = await context.newPage();
   page.label = `${label}-${name}`;
@@ -54,27 +61,75 @@ async function open(label, name, size) {
   return page;
 }
 
+// look finds what a person would see at once, and a test usually doesn't. It runs in the page.
+function look() {
+  const wrong = [];
+  const name = (e) => `${e.tagName.toLowerCase()}${typeof e.className === 'string' && e.className ? '.' + e.className.trim().replace(/\s+/g, '.') : ''} "${(e.textContent || e.value || '').trim().slice(0, 24)}"`;
+  const box = (e) => e.getBoundingClientRect();
+  const middle = (e) => (box(e).left + box(e).right) / 2;
+  const scope = document.querySelector('dialog[open]') || document.getElementById('app');
+  const seen = [...scope.querySelectorAll('*')].filter((e) => box(e).width > 0 && box(e).height > 0 && getComputedStyle(e).visibility !== 'hidden'
+    && !e.closest('.ferris, .prizewheel, .snow, .hill > svg, .awning, .shaking, .knob, .switch input, option'));
+  for (const e of scope.querySelectorAll('img')) if (e.parentElement.offsetWidth && getComputedStyle(e).display !== 'none' && !(e.offsetWidth && e.offsetHeight)) wrong.push(`invisible: ${name(e)} ${e.getAttribute('src')}`);
+  for (const e of seen) {
+    const at = box(e);
+    if (at.left < -1 || at.right > innerWidth + 1) wrong.push(`off the screen: ${name(e)} ${Math.round(at.left)} to ${Math.round(at.right)}`);
+    const around = !e.matches('dialog, dialog *') === !scope.matches('dialog') && e.parentElement.closest('.panel, .group, .booth, .arena, .fighter, .weapon, .picker, .queue li, .inside, .ticket, .answer, .ranking li, .scores li, .group li, .theirs li, .step, .sign, .question, .btn, .chip');
+    if (around && scope.contains(around) && !e.closest('.lost')) {
+      const edge = box(around);
+      if (at.left < edge.left - 1 || at.right > edge.right + 1) wrong.push(`sticks out of ${name(around)}: ${name(e)} by ${Math.round(Math.max(edge.left - at.left, at.right - edge.right))}`);
+    }
+    const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (text && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'hidden' && !e.closest('.crowd')) wrong.push(`text is cut: ${name(e)}`);
+    if (text && parseFloat(getComputedStyle(e).fontSize) < 11.5) wrong.push(`tiny text: ${name(e)}`);
+    if (e.matches('button, a.btn, input, select, textarea') && (at.height < 38 || at.width < 38) && !e.matches('input[type=radio]')) wrong.push(`hard to hit: ${name(e)} ${Math.round(at.width)} x ${Math.round(at.height)}`);
+  }
+  const taps = seen.filter((e) => e.matches('.btn, .chip, .close, .stepper button, .judge button, .answer, .weapon, .picker, input, textarea, .someone') && !e.closest('.bar'));
+  taps.forEach((a, i) => taps.slice(i + 1).forEach((b) => {
+    if (a.contains(b) || b.contains(a)) return;
+    const p = box(a), q = box(b);
+    if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 2 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 2) wrong.push(`on top of each other: ${name(a)} and ${name(b)}`);
+  }));
+  for (const one of scope.querySelectorAll('.booth:not(:hover)')) {
+    if (['.wares', '.awning', '.wares img:nth-child(2)'].some((part) => Math.abs(middle(one.querySelector(part)) - middle(one)) > 0.6)) wrong.push(`not in the middle of the booth: ${one.dataset.game}`);
+  }
+  const arena = scope.querySelector('.arena');
+  if (arena) {
+    const [left, right] = arena.querySelectorAll('.fighter');
+    if (Math.abs((middle(left) + middle(right)) / 2 - middle(arena)) > 1.5) wrong.push('the fighters are not even');
+    for (const one of [left, right]) for (const e of one.children) if (!one.matches('.lost, .won') && Math.abs(middle(e) - middle(one)) > 1.5) wrong.push(`not below each other: ${name(e)}`);
+  }
+  for (const e of scope.querySelectorAll('.panel.center > *, .verdict > *, .waiting > *, .buzzing > *, .row.middle')) {
+    if (box(e).width && Math.abs(middle(e) - middle(e.parentElement)) > 1.5) wrong.push(`not in the middle: ${name(e)}`);
+  }
+  return [...new Set(wrong)];
+}
+
 async function shot(page, name, whole = true) {
-  const [wide, broken] = await page.evaluate(() => {
+  const broken = await page.evaluate(() => {
     document.getElementById('confetti').replaceChildren(); // It's in front of what we want to see.
-    return [document.documentElement.scrollWidth - innerWidth, [...document.images].filter((i) => i.complete && !i.naturalWidth).map((i) => i.src)];
+    return [...document.images].filter((i) => i.complete && !i.naturalWidth).map((i) => i.src);
   });
-  const crooked = await page.evaluate(() => [...document.querySelectorAll('.booth:not(:hover)')].filter((one) => {
-    const middle = (e) => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; };
-    return ['.wares', '.awning', '.wares img:nth-child(2)'].some((part) => Math.abs(middle(one.querySelector(part)) - middle(one)) > 0.6);
-  }).map((one) => one.dataset.game));
-  if (crooked.length) problems.push(`${name}: not in the middle of the booth: ${crooked}`);
-  if (wide > 0) problems.push(`${name}: ${wide} pixels too wide`);
   if (broken.length) problems.push(`${name}: no picture ${broken}`);
+  const size = page.viewportSize();
+  for (const [width, height] of size.width < 600 ? [...WIDTHS.map((w) => [w, size.height]), ...MORE] : [[size.width, size.height]]) {
+    if (width !== page.viewportSize().width) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction((w) => innerWidth === w || document.documentElement.clientWidth === w, width, { timeout: 2000 }).catch(() => {});
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    }
+    for (const wrong of await page.evaluate(look)) problems.push(`${name}, ${width} wide: ${wrong}`);
+  }
+  await page.setViewportSize(size);
   if (pictures) await page.evaluate(() => scrollTo(0, 0));
   await page.screenshot({ path: join(shots, name + '.png'), fullPage: whole && !pictures });
 }
 
 async function room(label, guests, password) {
-  const host = await open(label, 'Ana', DESK);
+  const host = await open(label, ANA, DESK);
   await host.goto(URL);
   await host.getByRole('button', { name: 'Open a room' }).click();
-  await host.getByLabel('Your name').fill('Ana');
+  await host.getByLabel('Your name').fill(ANA);
   if (password) await host.getByLabel('Room password').fill(password);
   await host.getByRole('button', { name: 'Open it' }).click();
   await host.waitForURL(/\/r\//);
@@ -87,6 +142,7 @@ async function room(label, guests, password) {
       await page.getByLabel('Room password').fill('nope');
       await page.getByRole('button', { name: 'Let me in' }).click();
       await page.getByText("That isn't the password").waitFor();
+      if (name === BEN) await shot(page, 'join-phone');
       await page.getByLabel('Room password').fill(password);
     }
     await page.getByRole('button', { name: 'Let me in' }).click();
@@ -100,13 +156,18 @@ const btn = (page, name) => page.getByRole('button', { name, exact: true });
 
 const tests = {
   async home() {
-    const page = await open('home', 'Ana', DESK), phone = await open('home', 'Ben', PHONE);
+    const page = await open('home', ANA, DESK), phone = await open('home', BEN, PHONE);
     await Promise.all([page.goto(URL), phone.goto(URL)]);
     await wait(900);
     await shot(page, 'home');
     await shot(phone, 'home-phone');
+    await phone.getByRole('button', { name: 'Open a room' }).click();
+    await shot(phone, 'open-phone');
+    await phone.getByRole('button', { name: 'Choose another animal' }).click();
+    await shot(phone, 'animals-phone');
     await phone.goto(URL + '/r/BBBBB');
     await phone.getByText('Nobody here').waitFor();
+    await shot(phone, 'nobody-phone');
   },
 
   async lobby() {
@@ -116,45 +177,64 @@ const tests = {
     await shot(host, 'lobby');
     await shot(ben, 'lobby-phone');
     await host.getByRole('button', { name: /^Gus/ }).click();
+    await wait(300);
+    await shot(host, 'person', false);
     await btn(host, 'Remove from the room').click();
+    await shot(host, 'person-sure', false);
     await btn(host, 'Yes, remove Gus').click();
     await host.getByText('5 guests').waitFor();
     await host.getByRole('button', { name: /^Room/ }).click();
     await wait(400);
     await shot(host, 'invite', false);
     await host.keyboard.press('Escape');
+    await btn(ben, 'More').click();
+    await wait(300);
+    await shot(ben, 'more-phone', false);
+    await ben.keyboard.press('Escape');
     if (!pictures && engine === 'chromium') { // The others don't let a test read what was copied.
       await chloe.context().grantPermissions(['clipboard-read', 'clipboard-write']);
       await btn(chloe, 'More').click();
       await btn(chloe, 'Copy my private link').click();
       const other = await open('lobby', 'Gus', PHONE);
       await other.goto(await chloe.evaluate(() => navigator.clipboard.readText()));
-      await other.getByText("You're in, Chloé!").waitFor();
+      await other.getByText(`You're in, ${CHLOE}!`).waitFor();
       if (other.url().includes('#')) problems.push('the private link stays in the address');
     }
     await ben.reload();
-    await ben.getByText("You're in, Ben!").waitFor();
+    await ben.getByText(`You're in, ${BEN}!`).waitFor();
     await btn(host, 'More').click();
     await btn(host, 'Close the room').click();
     await ben.getByText('The fair has moved on').waitFor();
+    await shot(ben, 'closed-phone');
+    await btn(ben, 'To the entrance').click();
+    await shot(host, 'closed');
   },
 
   async rps() {
-    const [host, ben] = await room('rps', 1);
+    const [host, ben, chloe] = await room('rps', 2);
     await booth(host, 'Rock Paper Scissors');
+    await shot(ben, 'rps-wait-phone');
+    await host.locator('.picker').nth(0).click();
+    await host.locator('.picker').nth(1).click();
+    if (phones) await host.getByRole('radio', { name: '5 rounds' }).click(); // The most stars.
+    await shot(host, 'rps-setup');
     await btn(host, 'Fight!').click();
     await btn(ben, 'rock').waitFor();
     await shot(ben, 'rps-phone');
-    for (const [a, b] of [['rock', 'scissors'], ['rock', 'rock'], ['paper', 'rock']]) {
+    const rounds = [['rock', 'scissors'], ['rock', 'rock'], ['paper', 'rock']];
+    if (phones) rounds.splice(1, 0, ['rock', 'paper'], ['scissors', 'paper'], ['scissors', 'paper'], ['scissors', 'paper']);
+    for (const [i, [a, b]] of rounds.entries()) {
       await btn(host, a).click();
       await ben.getByText('Ready!').waitFor();
+      if (!i) await shot(chloe, 'rps-watch-phone');
       await btn(ben, b).click();
       await host.getByText('Rock, paper, scissors…').waitFor();
       await host.getByRole('button', { name: /Next round|Rematch!/ }).waitFor();
-      if (a === 'rock') await btn(ben, 'Next round').click();
+      if (!i) { await wait(2200); await shot(host, 'rps-round'); await shot(ben, 'rps-round-phone'); }
+      if (i < rounds.length - 1) await btn(ben, 'Next round').click();
     }
     await host.getByText('You win the fight!').waitFor();
-    await ben.getByText('Ana wins the fight!').waitFor();
+    await ben.getByText(`${ANA} wins the fight!`).waitFor();
     await wait(2500);
     await shot(host, 'rps');
   },
@@ -163,6 +243,8 @@ const tests = {
     const [host, ...g] = await room('buzzer', 4);
     await booth(host, 'First to Buzz');
     await g[0].getByText('Wait…').waitFor();
+    await shot(g[0], 'buzzer-wait-phone');
+    await shot(host, 'buzzer-start');
     await btn(host, 'Open the buzzers').click();
     await btn(g[0], 'Buzz!').waitFor();
     await wait(300);
@@ -175,14 +257,15 @@ const tests = {
     await g[2].getByText("You're 1st").waitFor();
     await g[0].getByText("You're 2nd").waitFor();
     await g[1].getByText("You're 3rd").waitFor();
-    await btn(host, 'Dong-hyun is wrong').click();
-    await btn(host, 'Ben is right').click();
+    await btn(host, `${DONG} is wrong`).click();
+    await btn(host, `${BEN} is right`).click();
     await wait(600);
     await shot(host, 'buzzer');
     await shot(g[0], 'buzzer-ranking');
     await btn(host, 'Next round').click();
     await btn(g[0], 'Buzz!').waitFor();
     await host.getByText('Earlier rounds').click();
+    await shot(host, 'buzzer-earlier');
     await btn(host, 'Close the buzzers').click();
     await host.getByText('Round 2 is closed').waitFor();
     await g[0].getByText('Too late for this round.').waitFor();
@@ -192,6 +275,8 @@ const tests = {
     const [host, ...g] = await room('wheel', 6);
     await booth(host, 'Spin the Wheel');
     await host.getByText('Winners leave the wheel').click();
+    await shot(host, 'wheel-start');
+    await shot(g[0], 'wheel-wait-phone');
     await btn(host, 'Spin').click();
     await g[0].getByText('Round and round').waitFor();
     const winner = (await host.locator('.winner h2').textContent()).replace('!', '');
@@ -200,7 +285,7 @@ const tests = {
       const names = [...document.querySelectorAll('.disc text')].map((t) => t.textContent);
       return names[Math.floor((((-Math.atan2(turn.b, turn.a) * 180 / Math.PI) % 360) + 360) % 360 / (360 / names.length))];
     });
-    if (below !== winner) problems.push(`the wheel points to ${below}, but ${winner} won`);
+    if (below.replace('…', '') !== winner.slice(0, below.replace('…', '').length)) problems.push(`the wheel points to ${below}, but ${winner} won`);
     for (const page of g) {
       const says = await page.locator('.winner h2').textContent();
       if ((says === "It's you!") !== (page.label === 'wheel-' + winner)) problems.push(`${page.label} sees ${says}, but ${winner} won`);
@@ -215,19 +300,21 @@ const tests = {
   async draws() {
     const [host, ...g] = await room('draws', 6);
     await booth(host, 'Group Mixer');
-    await host.getByRole('button', { name: /^Ana/ }).click();
+    await shot(g[0], 'groups-wait-phone');
+    await host.getByRole('button', { name: new RegExp('^' + ANA) }).click();
     await host.getByText("I'm in the draws too").click();
     await host.keyboard.press('Escape');
     await host.getByText('7 people make 4 groups: 2 + 2 + 2 + 1').waitFor();
     await host.getByRole('radio', { name: 'Never fewer than 2' }).click();
     await host.getByText('7 people make 3 groups: 3 + 2 + 2').waitFor();
+    await shot(host, 'groups-start');
     await btn(host, 'Mix them up!').click();
     await g[0].getByText("You're in the").waitFor();
     await wait(1100);
     await shot(host, 'groups');
     await shot(g[0], 'groups-phone');
-    await btn(host, '‹ All booths').click();
-    await g[0].getByText("You're in, Ben!").waitFor();
+    await btn(host, 'All booths').click();
+    await g[0].getByText(`You're in, ${BEN}!`).waitFor();
     await booth(host, 'Who Goes When');
     await btn(host, 'Line up!').click();
     await host.getByText('Here they come…').waitFor();
@@ -251,6 +338,7 @@ const tests = {
     await guess(g[2], '900', '900');
     await guess(g[3], '5000000', '5,000,000');
     await host.getByText('4 of 4 guests have guessed').waitFor();
+    await shot(host, 'closest-open');
     await shot(g[0], 'closest-phone');
     await btn(host, 'Show the number').click();
     await g[1].getByText('You were closest!').waitFor();
@@ -268,22 +356,27 @@ const tests = {
     for (const [i, choice] of ['One', 'Three', 'Eight', 'It lost count'].entries()) await host.getByLabel(`Choice ${i + 1}`).fill(choice);
     await host.getByRole('radio').nth(1).click();
     await shot(host, 'quiz-editor');
-    await btn(host, '‹ All booths').click();
+    await btn(host, 'All booths').click();
     await booth(host, 'Quiz Show');
     if (await host.getByLabel('Choice 2').inputValue() !== 'Three') problems.push('the quiz is lost when the host goes back');
     await btn(host, 'Paste or copy as text').click();
     const text = host.getByLabel('Questions', { exact: true });
+    await shot(host, 'quiz-text', false);
     await text.fill(await text.inputValue() + '\n\n(5) True?\n- No\n* Yes');
     await btn(host, 'Use these').click();
     await btn(host, 'Start the quiz').click();
     await g[0].locator('.three').waitFor();
+    await wait(500);
+    await shot(g[0], 'quiz-reading-phone');
     await btn(g[0], 'Three').waitFor();
     await wait(500);
     await shot(g[0], 'quiz-phone');
+    await shot(host, 'quiz-question');
     await btn(g[0], 'Three').click();
     await btn(g[1], 'Three').click();
     await btn(g[2], 'One').click();
     await g[0].getByText('Locked in!').waitFor();
+    await shot(g[0], 'quiz-locked-phone');
     await btn(g[3], 'Eight').click();
     await g[0].getByText('Right! +').waitFor();
     await g[2].getByText('Nope!').waitFor();
@@ -316,8 +409,11 @@ const tests = {
     }
     await host.getByText('3 people, 3 wish lists').waitFor();
     await shot(host, 'santa');
+    await shot(g[0], 'santa-wishes-phone');
     await btn(host, 'Draw the names').click();
     await host.getByText('The names are drawn!').waitFor();
+    await shot(host, 'santa-drawn');
+    await shot(g[0], 'santa-gift-phone');
     const got = [];
     for (const page of g) {
       await btn(page, 'See who you got').click();

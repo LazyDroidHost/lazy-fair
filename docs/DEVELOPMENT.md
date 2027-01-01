@@ -21,10 +21,12 @@ cd browser-test     # needs Node.js
 npm ci && npx playwright install chromium
 npm test            # plays every game with several guests
 npm test -- quiz    # only one of them
-ENGINE=webkit npm test       # after: npx playwright install webkit
+npm run phones      # the same on phones, also for the host, and with long names
+ENGINE=webkit npm run phones # like Safari on an iPhone, after: npx playwright install webkit
 ```
 
-The browser test leaves its pictures in `browser-test/shots`. **Look at them** after a change of the pages.
+Both browser tests check on every page that nothing sticks out, overlaps, is cut off or is too small to tap. They leave
+their pictures in `browser-test/shots` and `browser-test/shots-phones`. **Look at them** after a change of the pages.
 
 ## What is where
 
