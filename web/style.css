@@ -136,14 +136,15 @@ form.code input { font: 400 1.5rem var(--head); text-align: center; letter-spaci
 .ticketlet span { font-size: .88rem; color: var(--soft); }
 
 .booths { display: grid; grid-template-columns: repeat(auto-fill, minmax(206px, 1fr)); gap: 28px 26px; }
-.booth { position: relative; border: 0; background: var(--paper); border-radius: 20px 20px 24px 24px; padding: 0 16px 20px; display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; box-shadow: 0 7px 0 rgba(51, 24, 74, .18); transition: transform .18s cubic-bezier(.3, 1.8, .6, 1); }
+.booth { position: relative; border: 0; background: var(--paper); border-radius: 20px 20px 24px 24px; padding: 0 16px 20px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 6px; text-align: center; box-shadow: 0 7px 0 rgba(51, 24, 74, .18); transition: transform .18s cubic-bezier(.3, 1.8, .6, 1); }
 button.booth:hover { transform: translateY(-6px) rotate(-.6deg); }
 button.booth:active { transform: translateY(3px); }
 .booth b { font: 400 1.35rem/1.15 var(--head); }
 .booth .about { font-size: .97rem; color: var(--soft); font-weight: 700; }
 .awning { display: block; height: 52px; margin: 0 -24px; justify-self: stretch; border-radius: 14px 14px 0 0; background: repeating-linear-gradient(90deg, var(--pop) 0 26px, var(--stripe) 26px 52px);
   -webkit-mask: linear-gradient(#000 0 0) top / 100% 39px no-repeat, radial-gradient(circle at 50% 0, #000 12.6px, transparent 13px) 0 38px / 26px 14px repeat-x; mask: linear-gradient(#000 0 0) top / 100% 39px no-repeat, radial-gradient(circle at 50% 0, #000 12.6px, transparent 13px) 0 38px / 26px 14px repeat-x; }
-.wares { display: flex; justify-content: center; align-items: end; margin: 8px 0 6px; }
+.wares { display: flex; justify-content: center; align-items: end; width: 100%; margin: 8px 0 6px; }
+.wares img { flex: 0 1 76px; width: 76px; min-width: 0; } /* They get smaller in a narrow booth, instead of sticking out. */
 .wares img { transition: transform .3s cubic-bezier(.3, 1.8, .6, 1); }
 .wares img:nth-child(1) { transform: rotate(-10deg) scale(.86); margin-right: -12px; }
 .wares img:nth-child(2) { z-index: 1; }
@@ -409,7 +410,7 @@ button.answer:active:not(:disabled) { transform: translateY(5px); }
   .booth .awning { margin: 0 -14px; }
   .booth b { font-size: 1.1rem; }
   .booth .about { font-size: .88rem; }
-  .wares img { width: 56px; }
+  .wares img { flex-basis: 56px; }
   .sun { opacity: .9; top: 62px; }
 }
 @media (max-width: 520px) {
