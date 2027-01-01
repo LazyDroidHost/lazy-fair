@@ -155,6 +155,11 @@ func TestBuzzer(t *testing.T) {
 	p.do(0, Action{Do: "open", Round: 1})
 	p.do(0, Action{Do: "open", Round: 1}) // Two taps.
 	want(t, "round", g.Round, 2)
+	p.do(0, Action{Do: "close"})
+	want(t, "phase after the host closes the buzzers", g.Phase, "closed")
+	want(t, "the room is closed with them", p.room.closed, false)
+	p.do(0, Action{Do: "open", Round: 2})
+	p.do(0, Action{Do: "close"})
 	p.do(1, Action{Do: "buzz", Round: 1}) // Was for the round before.
 	want(t, "buzzes", len(g.Buzzes), 0)
 	want(t, "earlier rounds", len(g.Past[0].Buzzes), 2)
@@ -433,7 +438,7 @@ func TestLinks(t *testing.T) {
 
 func TestOnlyTheHost(t *testing.T) {
 	p := newPlay(t, "wheel", 2)
-	for _, do := range []string{"goto", "hostPlays", "out", "kick", "close"} {
+	for _, do := range []string{"goto", "hostPlays", "out", "kick", "closeRoom"} {
 		if p.try(1, Action{Do: do, ID: p.id(2)}) == nil {
 			t.Errorf("a guest can do %q", do)
 		}
@@ -444,9 +449,17 @@ func TestOnlyTheHost(t *testing.T) {
 	for _, game := range []string{"rps", "buzzer", "wheel", "groups", "order", "closest", "quiz", "santa"} {
 		p.do(0, Action{Do: "goto", Game: game})
 		before := p.sees(0)
-		for _, do := range []string{"start", "open", "close", "mark", "points", "clear", "spin", "once", "shuffle", "reveal", "new", "save", "skip", "next", "stop", "note", "draw", "undo", "rematch", "nonsense"} {
+		actions := []string{"start", "open", "close", "mark", "points", "clear", "spin", "once", "shuffle", "reveal", "new", "save", "skip", "next", "stop", "note", "draw", "undo", "rematch", "nonsense"}
+		for _, do := range actions {
 			p.try(1, Action{Do: do, N: 3, Value: "5", Text: "x", IDs: []string{p.id(0), p.id(1)}})
 		}
 		want(t, "a guest in "+game, p.sees(0), before)
+		// The host may do all of that, but a game never closes the room, leaves it, or sends somebody away.
+		for _, do := range actions {
+			p.try(0, Action{Do: do, N: 3, Value: "5", Text: "x", IDs: []string{p.id(0), p.id(1)}})
+			if p.room.closed || len(p.room.Members) != 3 || p.room.Game != game {
+				t.Fatalf("%q in %s is taken for something that the room does", do, game)
+			}
+		}
 	}
 }

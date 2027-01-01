@@ -324,7 +324,7 @@ func (r *Room) act(m *Member, a Action) error {
 			return oops("You're the host. Close the room instead.")
 		}
 		r.remove(m.ID, "left")
-	case "goto", "hostPlays", "out", "kick", "close":
+	case "goto", "hostPlays", "out", "kick", "closeRoom": // No game may use these names: it would never hear of them.
 		if !m.Host {
 			return oops("Only the host can do that.")
 		}
@@ -344,7 +344,7 @@ func (r *Room) act(m *Member, a Action) error {
 			if other := r.member(a.ID); other != nil && !other.Host {
 				r.remove(other.ID, "kicked")
 			}
-		case "close":
+		case "closeRoom":
 			r.close()
 			go r.hub.drop(r)
 			return nil

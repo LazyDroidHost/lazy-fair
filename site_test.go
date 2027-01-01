@@ -140,7 +140,7 @@ func TestEvening(t *testing.T) {
 	m := ben.until("the same game", func(m message) bool { return m.Game == "buzzer" })
 	want(t, "buzzes", len(m.View["buzzes"].([]any)), 1)
 	host = again.page(code, room["token"])
-	host.send(map[string]any{"t": "act", "do": "close"})
+	host.send(map[string]any{"t": "act", "do": "closeRoom"})
 	ben.until("a goodbye", func(m message) bool { return m.T == "bye" && m.Why == "closed" })
 	for range 100 {
 		if left, _ := os.ReadDir(dir); len(left) == 0 {

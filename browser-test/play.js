@@ -178,6 +178,9 @@ const tests = {
     await btn(host, 'Next round').click();
     await btn(g[0], 'Buzz!').waitFor();
     await host.getByText('Earlier rounds').click();
+    await btn(host, 'Close the buzzers').click();
+    await host.getByText('Round 2 is closed').waitFor();
+    await g[0].getByText('Too late for this round.').waitFor();
   },
 
   async wheel() {

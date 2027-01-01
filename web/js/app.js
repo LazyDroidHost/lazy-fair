@@ -288,7 +288,7 @@ function Room({ code, token, go }) {
       <p>Going to use another phone or browser? Your private link brings you back as <b>${room.who(room.me).name}</b>${room.isHost ? ', the host' : ''}. Don't give it to anybody.</p>
       <${Button} onClick=${() => copy(`${location.origin}/r/${code}#me=${token}`, (text) => { setOpen(''); say(text); })}><${Pic} of="i/key" size="28" />Copy my private link<//>
       <hr /><p class="small">${room.isHost ? 'Closing ends the room for everybody, and deletes all of it.' : 'If you leave, your place, points and wishes are gone. To only take a break, just close the page.'} Unused rooms go away after 7 days, or after 90 if they have wish lists.</p>
-      <${Button} kind="danger" onClick=${() => { if (confirm(room.isHost ? 'Close this room for everybody?' : 'Leave this room?')) act(room.isHost ? 'close' : 'leave'); setOpen(''); }}>${room.isHost ? 'Close the room' : 'Leave the room'}<//>
+      <${Button} kind="danger" onClick=${() => { if (confirm(room.isHost ? 'Close this room for everybody?' : 'Leave this room?')) act(room.isHost ? 'closeRoom' : 'leave'); setOpen(''); }}>${room.isHost ? 'Close the room' : 'Leave the room'}<//>
     <//>`}
     ${person && html`<${Person} room=${room} who=${person} onClose=${() => setOpen('')} />`}
     ${toast && html`<p class="toast" role="alert" key=${toast.at}>${toast.text}</p>`}`;
