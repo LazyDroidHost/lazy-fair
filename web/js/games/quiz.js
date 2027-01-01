@@ -59,33 +59,34 @@ function Editor({ room }) {
   });
   const [asText, setAsText] = useState(false);
   const timer = useRef(), latest = useRef();
-  const change = (next) => {
+  const change = (next, typing) => {
     setQuestions(next);
     latest.current = next;
     store.set('quiz', next);
     clearTimeout(timer.current);
     timer.current = setTimeout(save, 900);
+    if (!typing) save(); // Safari doesn't focus what you tap, so nothing else would save it if you leave right away.
   };
   const save = () => { clearTimeout(timer.current); if (latest.current) { room.act('save', { questions: latest.current }); latest.current = null; } };
   useEffect(() => () => clearTimeout(timer.current), []);
-  const edit = (i, more) => change(questions.map((q, j) => j === i ? { ...q, ...more } : q));
+  const edit = (i, more, typing) => change(questions.map((q, j) => j === i ? { ...q, ...more } : q), typing);
   const move = (i, by) => { const next = [...questions]; [next[i], next[i + by]] = [next[i + by], next[i]]; change(next); };
   const guests = room.people.filter((p) => !p.host).length;
   return html`<div class="editor" onFocusOut=${save}>
     <div class="row middle"><${Button} kind="small plain" onClick=${() => setAsText(true)}><${Pic} of="i/memo" size="26" />Paste or copy as text<//></div>
-    ${questions.map((q, i) => html`<fieldset class="panel card" key=${i}><legend>Question ${i + 1}</legend>
-      <textarea rows="2" maxlength="300" aria-label=${`Question ${i + 1}`} placeholder="What do you want to know?" value=${q.text} onInput=${(e) => edit(i, { text: e.target.value })}></textarea>
+    ${questions.map((q, i) => html`<section class="panel card" key=${i}><h2>Question ${i + 1}</h2>
+      <textarea rows="2" maxlength="300" aria-label=${`Question ${i + 1}`} placeholder="What do you want to know?" value=${q.text} onInput=${(e) => edit(i, { text: e.target.value }, true)}></textarea>
       <div class="choices edit">${q.choices.map((choice, j) => html`<div key=${j} class=${'answer ' + FRUITS[j][1]}>
-        <${Pic} of=${FRUITS[j][0]} size="36" /><input value=${choice} maxlength="120" aria-label=${`Choice ${j + 1}`} placeholder=${j < 2 ? `Choice ${j + 1}` : `Choice ${j + 1}, or leave it empty`} onInput=${(e) => edit(i, { choices: q.choices.map((c, k) => k === j ? e.target.value : c) })} />
+        <${Pic} of=${FRUITS[j][0]} size="36" /><input value=${choice} maxlength="120" aria-label=${`Choice ${j + 1}`} placeholder=${j < 2 ? `Choice ${j + 1}` : `Choice ${j + 1}, or leave it empty`} onInput=${(e) => edit(i, { choices: q.choices.map((c, k) => k === j ? e.target.value : c) }, true)} />
         <label class="isright"><input type="radio" name=${'right' + i} checked=${q.right === j} onChange=${() => { sound.pop(); edit(i, { right: j }); }} /><span>Right</span></label></div>`)}</div>
       <div class="row tools">
         <label class="inline">Time<select value=${q.seconds} onChange=${(e) => edit(i, { seconds: Number(e.target.value) })}>${[...new Set([...TIMES, q.seconds])].sort((a, b) => a - b).map((s) => html`<option value=${s} selected=${s === q.seconds}>${s} seconds</option>`)}</select></label>
         ${q.choices.length < 4 && html`<button type="button" class="chip" onClick=${() => edit(i, { choices: [...q.choices, ''] })}>+ Choice</button>`}
         <span class="gap"></span>
-        <button type="button" class="chip" aria-label=${`Move question ${i + 1} up`} disabled=${i === 0} onClick=${() => move(i, -1)}>↑</button>
+        <span class="together"><button type="button" class="chip" aria-label=${`Move question ${i + 1} up`} disabled=${i === 0} onClick=${() => move(i, -1)}>↑</button>
         <button type="button" class="chip" aria-label=${`Move question ${i + 1} down`} disabled=${i === questions.length - 1} onClick=${() => move(i, 1)}>↓</button>
-        <button type="button" class="chip" aria-label=${`Delete question ${i + 1}`} onClick=${() => { if (!q.text && !q.choices.some(Boolean) || confirm('Delete this question?')) change(questions.length > 1 ? questions.filter((_, j) => j !== i) : [empty()]); }}><${Pic} of="i/wastebasket" size="24" /></button>
-      </div></fieldset>`)}
+        <button type="button" class="chip" aria-label=${`Delete question ${i + 1}`} onClick=${() => { if (!q.text && !q.choices.some(Boolean) || confirm('Delete this question?')) change(questions.length > 1 ? questions.filter((_, j) => j !== i) : [empty()]); }}><${Pic} of="i/wastebasket" size="24" /></button></span>
+      </div></section>`)}
     <div class="row middle"><${Button} kind="plain" busy=${questions.length >= 100} onClick=${() => { sound.pop(); change([...questions, empty()]); }}>+ Another question<//>
       <${Button} kind="big" busy=${!guests} onClick=${() => { clearTimeout(timer.current); latest.current = null; if (room.act('start', { questions })) sound.go(); }}>Start the quiz<//></div>
     ${!guests && html`<p class="center">Somebody has to join before you can start.</p>`}
@@ -98,7 +99,7 @@ function Scores({ room, top = 5 }) {
   const rows = view.ranking.slice(0, top).map((r, i) => [r, i]);
   if (mine >= top) rows.push([view.ranking[mine], mine]);
   return html`<ol class="ranking">${rows.map(([r, i]) => html`<li key=${r.id} class=${r.id === me ? 'me' : ''}>${medal(i)}<${Face} who=${room.who(r.id)} size="44" /><b class="name">${room.who(r.id).name}</b>
-    ${r.plus > 0 && html`<span class="plus">+${r.plus}</span>`}<b class="value">${r.score.toLocaleString('en-US')}</b></li>`)}</ol>`;
+    <span class="time"><b class="value">${r.score.toLocaleString('en-US')}</b>${r.plus > 0 && html`<small class="plus">+${r.plus}</small>`}</span></li>`)}</ol>`;
 }
 
 function Countdown({ view }) {
@@ -140,7 +141,7 @@ export function Quiz({ room }) {
       ${!shown && html`<${Countdown} view=${view} key=${view.round} />`}
       <div class="choices">${view.choices.map((choice, i) => html`<button type="button" key=${i} disabled=${!may} class=${`answer ${FRUITS[i][1]} ${view.mine === i ? 'mine' : ''} ${shown ? (i === view.right ? 'correct' : 'faded') : !may && !isHost && view.mine !== i ? 'faded' : ''}`}
         onClick=${() => { sound.pop(); shake(20); room.act('answer', { n: i, round: view.round }); }}>
-        ${shown && html`<span class="bar" style=${{ transform: `scaleX(${view.counts[i] / most})` }}></span>`}
+        ${shown && html`<span class="votebar" style=${{ transform: `scaleX(${view.counts[i] / most})` }}></span>`}
         <${Pic} of=${FRUITS[i][0]} size="52" /><span>${choice}</span>${shown && html`<b class="votes">${view.counts[i]}</b>`}${shown && i === view.right && html`<${Pic} of="i/check-mark-button" size="36" />`}</button>`)}</div>`}
     <div class="verdict" aria-live="polite">
       ${!reading && !shown && (isHost ? html`<h2>${many(view.answered, 'answer')}</h2>` : view.mine !== undefined && html`<h2>Locked in! Now act natural.</h2>`)}
