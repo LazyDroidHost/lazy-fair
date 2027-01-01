@@ -5,7 +5,7 @@ How a room works, and what each booth can do.
 - [Open a room](#open-a-room)
 - [The booths](#the-booths): [First to Buzz](#first-to-buzz) · [Quiz Show](#quiz-show) · [Closest Guess](#closest-guess) ·
   [Spin the Wheel](#spin-the-wheel) · [Group Mixer](#group-mixer) · [Who Goes When](#who-goes-when) ·
-  [Rock Paper Scissors](#rock-paper-scissors) · [Secret Santa](#secret-santa)
+  [Rock Paper Scissors](#rock-paper-scissors) · [Instant Santa](#instant-santa)
 - [If something goes wrong](#if-something-goes-wrong)
 
 ## Open a room
@@ -24,7 +24,7 @@ stays hidden there.
 
 - **‹ All booths** takes everybody back to the lobby. Each game goes on later where you left it.
 - **Tap somebody on the hill** to leave them out of draws, or to remove them from the room.
-- **Tap yourself** to take part in draws: the wheel, groups, the line and Secret Santa. In rock, paper, scissors you can always fight.
+- **Tap yourself** to take part in draws: the wheel, groups, the line and Instant Santa. In rock, paper, scissors you can always fight.
 - **The ticket at the top** brings the QR code back, for latecomers.
 - **To host from two devices**, such as a laptop for the screen and a phone in your hand, open your [private link](#your-place-in-the-room) on the
   second one.
@@ -135,7 +135,9 @@ Nobody sees what the other one chose until both have. Everybody else in the room
 
 <img src="images/rps.webp" alt="Paper against rock. Ana wins the fight." width="720">
 
-### Secret Santa
+### Instant Santa
+
+Secret Santa, without the hat and the paper slips: everybody draws one person, and gets them a present.
 
 1. **Everybody writes up to 10 wishes**, each with a link if they want.
 2. Type a **note** for everybody, such as the budget and the date.

@@ -24,9 +24,9 @@ Open a room, show the QR code, and play. <strong>No app, no accounts, no ads.</s
 | 🌮 **Group Mixer** | Teams by pure chance. You could end up with the Wobbly Tacos |
 | 🦆 **Who Goes When** | Gets all your ducks in a row, in a random order |
 | ✂️ **Rock Paper Scissors** | Two fight, everybody else cheers |
-| 🎅 **Secret Santa** | Wish lists with links, one draw, and nobody knows who got whom. Not even the host |
+| 🎅 **Instant Santa** | Secret Santa without the hat and the paper slips: wish lists with links, one tap to draw, and nobody knows who got whom. Not even the host |
 
-<p align="center"><img src="docs/images/phones.webp" alt="Five phones: rock, paper, scissors, a right answer in the quiz, the wheel with its winner, two groups with silly names, and a Secret Santa with two wishes." width="860"></p>
+<p align="center"><img src="docs/images/phones.webp" alt="Five phones: rock, paper, scissors, a right answer in the quiz, the wheel with its winner, two groups with silly names, and Instant Santa with the two wishes of somebody." width="860"></p>
 
 ## Why you'll like it
 

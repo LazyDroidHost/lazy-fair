@@ -17,7 +17,7 @@ const GAMES = {
   wheel: { name: 'Spin the Wheel', about: 'Somebody has to win. Or to go first.', pics: ['i/slot-machine', 'i/ticket', 'i/crown'], play: Wheel },
   groups: { name: 'Group Mixer', about: 'Teams by pure chance. Silly names included.', pics: ['t/taco', 't/pineapple', 't/doughnut'], play: Groups },
   order: { name: 'Who Goes When', about: 'Shuffles everybody into a line.', pics: ['i/duck', 'i/shuffle-tracks-button', 'i/goat'], play: Order },
-  santa: { name: 'Secret Santa', about: 'Wish lists, one draw, and no peeking.', pics: ['i/santa-claus', 'i/wrapped-gift', 'i/christmas-tree'], play: Santa },
+  santa: { name: 'Instant Santa', about: 'Secret Santa in a minute. Wish lists included.', pics: ['i/santa-claus', 'i/wrapped-gift', 'i/christmas-tree'], play: Santa },
 };
 
 // ---- Who I am in which room.
@@ -166,8 +166,8 @@ function Person({ room, who, onClose }) {
   const [sure, setSure] = useState(false);
   return html`<${Dialog} title=${who.name} onClose=${onClose}>
     <${Face} who=${who} size="120" class="bob center" />
-    ${self ? html`<${Switch} on=${room.hostPlays} onChange=${(on) => room.act('hostPlays', { on })}>I'm in the draws too: wheel, groups, line and Secret Santa<//>`
-      : html`<${Switch} on=${!who.out} onChange=${(on) => room.act('out', { id: who.id, on: !on })}>Takes part in draws: wheel, groups, line and Secret Santa<//>
+    ${self ? html`<${Switch} on=${room.hostPlays} onChange=${(on) => room.act('hostPlays', { on })}>I'm in the draws too: wheel, groups, line and Instant Santa<//>`
+      : html`<${Switch} on=${!who.out} onChange=${(on) => room.act('out', { id: who.id, on: !on })}>Takes part in draws: wheel, groups, line and Instant Santa<//>
       ${sure ? html`<p>${who.name} loses their place, points and wishes.</p><div class="row"><${Button} kind="danger" onClick=${() => { room.act('kick', { id: who.id }); onClose(); }}>Yes, remove ${who.name}<//><${Button} kind="plain" onClick=${() => setSure(false)}>No<//></div>`
         : html`<${Button} kind="small plain" onClick=${() => setSure(true)}>Remove from the room<//>`}`}
   <//>`;

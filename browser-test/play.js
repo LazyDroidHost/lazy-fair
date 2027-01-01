@@ -59,6 +59,11 @@ async function shot(page, name, whole = true) {
     document.getElementById('confetti').replaceChildren(); // It's in front of what we want to see.
     return [document.documentElement.scrollWidth - innerWidth, [...document.images].filter((i) => i.complete && !i.naturalWidth).map((i) => i.src)];
   });
+  const crooked = await page.evaluate(() => [...document.querySelectorAll('.booth:not(:hover)')].filter((one) => {
+    const middle = (e) => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; };
+    return ['.wares', '.awning', '.wares img:nth-child(2)'].some((part) => Math.abs(middle(one.querySelector(part)) - middle(one)) > 0.6);
+  }).map((one) => one.dataset.game));
+  if (crooked.length) problems.push(`${name}: not in the middle of the booth: ${crooked}`);
   if (wide > 0) problems.push(`${name}: ${wide} pixels too wide`);
   if (broken.length) problems.push(`${name}: no picture ${broken}`);
   if (pictures) await page.evaluate(() => scrollTo(0, 0));
@@ -297,7 +302,7 @@ const tests = {
 
   async santa() {
     const [host, ...g] = await room('santa', 3);
-    await booth(host, 'Secret Santa');
+    await booth(host, 'Instant Santa');
     await host.getByLabel('A note for everybody').fill('Up to 20 euros. We meet on December 20th!');
     await btn(host, 'Save').click();
     await g[0].getByText('Up to 20 euros').waitFor();

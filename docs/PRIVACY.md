@@ -35,7 +35,7 @@ If your fair is always on the internet, **set a [password for hosts](SETTINGS.md
 
 ## Links in wish lists
 
-Anybody in a Secret Santa can add a link, so LazyFair doesn't trust them:
+Anybody in Instant Santa can add a link, so LazyFair doesn't trust them:
 
 - Only addresses of websites work, with `http` or `https`. Ones with a name or password in them, a trick to look like another website, are refused.
 - Before one opens, you see **the whole address** and who added it. The name of the website is marked.

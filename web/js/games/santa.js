@@ -26,7 +26,7 @@ function WishList({ room }) {
   const edit = (i, more) => { setChanged(true); setRows(rows.map((r, j) => j === i ? { ...r, ...more } : r)); };
   return html`<form class="panel wishes" onSubmit=${(e) => { e.preventDefault(); if (room.act('wishes', { wishes: rows })) { setChanged(false); sound.go(); } }}>
     <h2><${Pic} of="i/scroll" size="44" />Your wishes</h2>
-    <p>Only your Secret Santa gets to see them. You can change them any time.</p>
+    <p>Only your Santa gets to see them. You can change them any time.</p>
     <ol>${rows.map((row, i) => html`<li key=${i}><input value=${row.text} maxlength="200" aria-label=${`Wish ${i + 1}`} placeholder=${['Socks with tacos on them', 'A tiny cactus', 'Something that makes me laugh'][i % 3]} onInput=${(e) => edit(i, { text: e.target.value })} />
       <input value=${row.link} maxlength="2000" type="text" inputmode="url" autocapitalize="none" spellcheck=${false} aria-label=${`Link for wish ${i + 1}`} placeholder="Link, if you have one" onInput=${(e) => edit(i, { link: e.target.value })} />
       <button type="button" class="close" aria-label=${`Delete wish ${i + 1}`} onClick=${() => { setChanged(true); setRows(rows.length > 1 ? rows.filter((_, j) => j !== i) : [{ text: '', link: '' }]); }}>×</button></li>`)}</ol>
@@ -43,7 +43,7 @@ function MyPerson({ room }) {
   const wishes = mine.wishes || [];
   if (!open) return html`<section class="panel center giftbox"><button type="button" class="gift" onClick=${() => { setOpen(true); confetti(['i/candy', 'i/ribbon', 'i/snowflake']); }}><${Pic} of="i/wrapped-gift" size="170" class="bob" /><span class="btn big">See who you got</span></button>
     ${mine.new && html`<p><b>You have somebody else now.</b> The person from before has left the room.</p>`}<p class="small">Is anybody looking over your shoulder?</p></section>`;
-  return html`<section class="panel center"><p>You are the Secret Santa of</p><${Face} who=${who} size="140" class="plop" /><h2 class="big">${who.name}</h2>
+  return html`<section class="panel center"><p>You are the secret Santa of</p><${Face} who=${who} size="140" class="plop" /><h2 class="big">${who.name}</h2>
     ${wishes.length ? html`<ul class="theirs">${wishes.map((w, i) => html`<li key=${i}><${Pic} of=${['i/teddy-bear', 'i/socks', 'i/candy', 'i/kite', 'i/ribbon'][i % 5]} size="36" /><span>${w.text || 'This one:'}</span>
       ${w.link && html`<button type="button" class="chip" onClick=${() => setLink(w.link)}><${Pic} of="i/link" size="22" />Link</button>`}</li>`)}</ul>` : html`<p>${who.name} hasn't wished for anything yet. Look here again later, or surprise them!</p>`}
     <${Button} kind="small plain" onClick=${() => setOpen(false)}>Wrap it up again<//>

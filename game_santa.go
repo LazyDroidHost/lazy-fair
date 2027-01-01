@@ -75,7 +75,7 @@ func (g *Santa) act(r *Room, m *Member, a Action) error {
 		}
 		ids := shuffled(r.drawable())
 		if len(ids) < 3 {
-			return oops("Secret Santa needs at least three people. With two, it's no secret.")
+			return oops("Instant Santa needs at least three people. With two, it's no secret.")
 		}
 		// Everybody stands in one big circle, and gives to the next one. So nobody draws themselves.
 		g.Pairs, g.New = map[string]string{}, nil

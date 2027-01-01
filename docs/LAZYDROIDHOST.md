@@ -20,7 +20,7 @@ Guests have to reach the phone. Choose one:
 | Way | Good for |
 | --- | --- |
 | **Temporary address**, one tap | Tonight's party. The address changes each time |
-| **[Your own domain](https://github.com/LazyDroidHost/lazy-droid-host/blob/main/docs/OWN-DOMAIN.md)** | A fair that is always open, and for Secret Santa, where people come back for weeks |
+| **[Your own domain](https://github.com/LazyDroidHost/lazy-droid-host/blob/main/docs/OWN-DOMAIN.md)** | A fair that is always open, and for Instant Santa, where people come back for weeks |
 | **Local network** | A place without internet. Everybody has to be in the same Wi-Fi |
 
 **Open the room at the address that your guests will use.** The QR code leads to the address in your own browser. If you open the room at `192.168.1.50`,
