@@ -3,7 +3,9 @@
 How a room works, and what each booth can do.
 
 - [Open a room](#open-a-room)
-- [The booths](#the-booths): [First to Buzz](#first-to-buzz) · [Quiz Show](#quiz-show) · [Closest Guess](#closest-guess) ·
+- [The booths](#the-booths): [First to Buzz](#first-to-buzz) · [Quiz Show](#quiz-show) · [Doodle Guess](#doodle-guess) ·
+  [Two Truths and a Lie](#two-truths-and-a-lie) · [Odd One Out](#odd-one-out) · [Who's Most Likely To…?](#whos-most-likely-to) ·
+  [This or That](#this-or-that) · [Quick Poll](#quick-poll) · [Bingo](#bingo) · [Tug of War](#tug-of-war) · [Closest Guess](#closest-guess) ·
   [Spin the Wheel](#spin-the-wheel) · [Group Mixer](#group-mixer) · [Who Goes When](#who-goes-when) ·
   [Rock Paper Scissors](#rock-paper-scissors) · [Instant Santa](#instant-santa)
 - [If something goes wrong](#if-something-goes-wrong)
@@ -25,8 +27,9 @@ stays hidden there.
 - **‹ All booths** takes everybody back to the lobby. Each game goes on later where you left it.
 - **Start over** at the end of a booth clears what happened there, such as rounds, points and winners. Your settings stay, and so does who takes part.
   In Instant Santa it takes the draw back, and keeps all wishes.
-- **Tap somebody on the hill** to leave them out of draws, or to remove them from the room.
-- **Tap yourself** to take part in draws: the wheel, groups, the line and Instant Santa. In rock, paper, scissors you can always fight.
+- **Tap somebody on the hill** to leave them out of games and draws, or to remove them from the room.
+- **Want to play along?** Tap yourself on the hill, or switch on **I'm playing too** in the booth. It counts for all booths with cards, teams, turns or
+  draws. In First to Buzz, Quiz Show and Closest Guess, the host runs the show. In Quick Poll, This or That and Rock Paper Scissors, you can always join in.
 - **The ticket at the top** brings the QR code back, for latecomers.
 - **To host from two devices**, such as a laptop for the screen and a phone in your hand, open your [private link](#your-place-in-the-room) on the
   second one.
@@ -87,6 +90,111 @@ Questions with two to four choices, for everybody at once.
 <img src="images/quiz.webp" alt="The quiz page of the host after a question: how many chose each answer, and who is in the lead." width="720">
 
 A quiz can have up to 100 questions. Your browser remembers the last one that you wrote, also for your next room.
+
+### Doodle Guess
+
+One player draws a word, and the others type what they see.
+
+1. Choose how many **seconds there are to draw**: 80, unless you change it, or anything from 20 to 300.
+2. Tap **Choose the first artist**. Chance picks one, and they choose one of three words.
+3. Everybody sees the lines while they are drawn. Wrong guesses show up for all to laugh about, right ones stay secret.
+4. Tap **Next artist** for another round. Everybody draws once before somebody draws again.
+5. **Finish** shows the podium. Too soon? Tap **Keep playing**.
+
+<img src="images/doodle.webp" alt="A drawing of a house, the time that is left, and the guesses so far." width="720">
+
+- **Points:** 1,000 for a right guess at once, and down to 500 at the last moment. The artist gets up to 1,000: the more players find the word, the more.
+- **Almost right?** Only you see that you're very close.
+- Capital letters, spaces and a missing or extra s at the end don't matter.
+
+### Two Truths and a Lie
+
+Great for people who don't know each other well yet, and even better for those who think they do.
+
+1. Everybody writes **two true things and a lie** about themselves.
+2. Tap **Start with somebody**. Everybody sees the three in a random order, and looks for the lie.
+3. You get a point if you find it. Whoever wrote it gets a point for each person who was fooled.
+4. **Next person** goes on, until all have been told. Then comes the podium.
+
+<img src="images/lies.webp" alt="Three sentences about Ben. The lie is marked, with the animals of those who found it." width="720">
+
+You choose how many seconds there are to guess: 60, unless you change it, or anything from 5 to 300.
+
+### Odd One Out
+
+For three players or more. Everybody gets the same secret word, except one. That one only knows the topic, and has to pretend.
+
+1. Tap **Hand out the words**. Each phone shows its own, so don't let others see it.
+2. One after the other, each types **one word** about it. Not too easy, or the odd one finds out.
+3. Then everybody votes. **Caught, or not?** The odd one gets away if somebody else has as many votes.
+
+<img src="images/odd.webp" alt="The odd one out was caught: the secret word, and who voted for whom." width="720">
+
+- Want more to go on? Let everybody give 2 or 3 hints.
+- **Skip** goes on if somebody has fallen asleep.
+- You as the host don't see the word, so you can show the page on a big screen.
+
+### Who's Most Likely To…?
+
+*…get lost in a supermarket?* Take one of the 40 ideas, or type your own. Everybody votes for a person, and whoever has the most votes gets the stage.
+
+<img src="images/likely.webp" alt="Chloé is the most likely to befriend a ghost, with three votes." width="720">
+
+- **Nobody sees who voted for whom**, not even you.
+- It ends when all guests who are here have voted, or when you tap **And it is…**
+- It's the most fun with questions that people can laugh about themselves.
+- Everybody can vote, also you. To be on the list yourself, switch on **I'm playing too**.
+
+### This or That
+
+Type two things, or take a pair from LazyFair. Everybody taps a side, and their animal runs there. Everybody can see that, and change sides until you tap
+**Stop! Nobody moves**.
+
+<img src="images/sides.webp" alt="Pizza or tacos: one animal on the one side, four on the other." width="720">
+
+Many things have a picture: try *cats*, *coffee* or *a day at the beach*.
+
+### Quick Poll
+
+1. Type your question, and 2 to 20 choices.
+2. **How many choices can each person take?** One, unless you change it.
+3. **How many extra choices may guests add?** None, unless you change it. You choose if the number is for **each guest** or for **the whole room**.
+4. **How long?** 5 minutes, unless you change it, or anything from 1 to 60.
+
+<img src="images/poll.webp" alt="The result of a poll: tacos win with three votes." width="720">
+
+- **The result comes when the time is over**, or when you tap **Close the poll now**. Until then, people can change their votes.
+- **It ends earlier by itself** when all guests who are here have used all their votes. But not if guests may add choices: then they can change their minds
+  until the end.
+- **Everybody sees the choices in another order**, so the first one has no advantage. What people add comes last.
+- **Nobody sees who chose what.** You only see who has voted.
+- **You can always add a choice** that you forgot, and take out what others have added.
+- **Start over** keeps the question and your choices.
+
+### Bingo
+
+Everybody gets a card with 24 numbers from 1 to 75. You draw the numbers, one tap each.
+
+1. Choose what makes a bingo: **one line** across, down or diagonal, or **the full card**.
+2. Everybody **crosses out** their numbers. LazyFair doesn't do that for them, so better listen.
+3. Whoever has it taps **Bingo!** You can go on for the second and third place.
+
+<img src="images/bingo.webp" alt="The last number, the winner, and all numbers so far." width="720">
+
+LazyFair checks each card, so there are no wrong bingos. People who need equally many numbers share their place. Latecomers get a card, too.
+
+### Tug of War
+
+Two teams, one rope. Everybody taps as fast as they can.
+
+1. The teams are drawn by chance. Tap **Mix the teams** for others.
+2. Choose how long it takes: 20 seconds, unless you change it, or anything from 5 to 60.
+3. Tap **Grab the rope!** Whoever is ahead in the end wins. A team that is far ahead wins at once.
+
+<img src="images/tug.webp" alt="Two teams of animals pull a rope." width="720">
+
+- **The average of a team counts**, so three can pull against four.
+- More than 12 taps in a second don't count, so a program doesn't help.
 
 ### Closest Guess
 

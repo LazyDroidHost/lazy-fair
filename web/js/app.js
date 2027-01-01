@@ -1,4 +1,4 @@
-import { html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, AVATARS, pick, calm, many, store, api, sound, Pic, Face, Button, Dialog, Switch, copy, FerrisWheel } from './lib.js';
+import { html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, AVATARS, pick, calm, many, store, api, sound, Pic, Face, Button, Dialog, Switch, copy, quick, FerrisWheel } from './lib.js';
 import { Line } from './net.js';
 import { Rps } from './games/rps.js';
 import { Buzzer } from './games/buzzer.js';
@@ -8,16 +8,33 @@ import { Order } from './games/order.js';
 import { Closest } from './games/closest.js';
 import { Quiz } from './games/quiz.js';
 import { Santa } from './games/santa.js';
+import { Doodle } from './games/doodle.js';
+import { Lies } from './games/lies.js';
+import { Odd } from './games/odd.js';
+import { Likely } from './games/likely.js';
+import { Sides } from './games/sides.js';
+import { Poll } from './games/poll.js';
+import { Bingo } from './games/bingo.js';
+import { Tug } from './games/tug.js';
 
+// In those with "draws", only who takes part is in the game. The others are for everybody.
 const GAMES = {
-  rps: { name: 'Rock Paper Scissors', about: 'Two fight. Everybody else cheers.', pics: ['i/rock', 'i/page-facing-up', 'i/scissors'], play: Rps },
   buzzer: { name: 'First to Buzz', about: 'Who was fastest? Down to the millisecond.', pics: ['i/police-car-light', 'i/bell', 'i/stopwatch'], play: Buzzer },
   quiz: { name: 'Quiz Show', about: 'Your questions. Fast right answers score more.', pics: ['i/brain', 'i/red-question-mark', 'i/trophy'], play: Quiz },
+  doodle: { name: 'Doodle Guess', about: 'One draws, everybody else guesses.', pics: ['i/crayon', 'i/artist-palette', 'i/framed-picture'], play: Doodle, draws: true },
+  lies: { name: 'Two Truths and a Lie', about: 'How well do you know each other?', pics: ['i/smiling-face-with-halo', 'i/lying-face', 'i/face-with-monocle'], play: Lies, draws: true },
+  odd: { name: 'Odd One Out', about: 'All know the secret word. Except one.', pics: ['i/magnifying-glass-tilted-left', 'i/ewe', 'i/disguised-face'], play: Odd, draws: true },
+  likely: { name: "Who's Most Likely To…?", about: 'One question, and everybody votes for somebody.', pics: ['i/eyes', 'i/zany-face', 'i/speech-balloon'], play: Likely, draws: true },
+  sides: { name: 'This or That', about: 'Pizza or tacos? Run to your side!', pics: ['t/pizza', 'i/balance-scale', 't/taco'], play: Sides },
+  poll: { name: 'Quick Poll', about: 'Ask the room. Two choices or twenty.', pics: ['i/raising-hands', 'i/bar-chart', 'i/ballot-box-with-ballot'], play: Poll },
+  bingo: { name: 'Bingo', about: 'A card for everybody, and 75 numbers.', pics: ['i/input-numbers', 'i/pool-8-ball', 'i/confetti-ball'], play: Bingo, draws: true },
+  tug: { name: 'Tug of War', about: 'Two teams tap as fast as they can.', pics: ['i/flexed-biceps', 'i/knot', 'i/goat'], play: Tug, draws: true },
   closest: { name: 'Closest Guess', about: 'One secret number. Who gets nearest?', pics: ['i/jar', 'i/bullseye', 'i/thinking-face'], play: Closest },
-  wheel: { name: 'Spin the Wheel', about: 'Somebody has to win. Or to go first.', pics: ['i/slot-machine', 'i/ticket', 'i/crown'], play: Wheel },
-  groups: { name: 'Group Mixer', about: 'Teams by pure chance. Silly names included.', pics: ['t/taco', 't/pineapple', 't/doughnut'], play: Groups },
-  order: { name: 'Who Goes When', about: 'Shuffles everybody into a line.', pics: ['i/duck', 'i/shuffle-tracks-button', 'i/goat'], play: Order },
-  santa: { name: 'Instant Santa', about: 'Secret Santa in a minute. Wish lists included.', pics: ['i/santa-claus', 'i/wrapped-gift', 'i/christmas-tree'], play: Santa },
+  rps: { name: 'Rock Paper Scissors', about: 'Two fight. Everybody else cheers.', pics: ['i/rock', 'i/page-facing-up', 'i/scissors'], play: Rps },
+  wheel: { name: 'Spin the Wheel', about: 'Somebody has to win. Or to go first.', pics: ['i/slot-machine', 'i/ticket', 'i/crown'], play: Wheel, draws: true },
+  groups: { name: 'Group Mixer', about: 'Teams by pure chance. Silly names included.', pics: ['t/taco', 't/pineapple', 't/doughnut'], play: Groups, draws: true },
+  order: { name: 'Who Goes When', about: 'Shuffles everybody into a line.', pics: ['i/duck', 'i/shuffle-tracks-button', 'i/goat'], play: Order, draws: true },
+  santa: { name: 'Instant Santa', about: 'Secret Santa in a minute. Wish lists included.', pics: ['i/santa-claus', 'i/wrapped-gift', 'i/christmas-tree'], play: Santa, draws: true },
 };
 
 // ---- Who I am in which room.
@@ -166,16 +183,16 @@ function Person({ room, who, onClose }) {
   const [sure, setSure] = useState(false);
   return html`<${Dialog} title=${who.name} onClose=${onClose}>
     <${Face} who=${who} size="120" class="bob center" />
-    ${self ? html`<${Switch} on=${room.hostPlays} onChange=${(on) => room.act('hostPlays', { on })}>I'm in the draws too: wheel, groups, line and Instant Santa<//>`
-      : html`<${Switch} on=${!who.out} onChange=${(on) => room.act('out', { id: who.id, on: !on })}>Takes part in draws: wheel, groups, line and Instant Santa<//>
+    ${self ? html`<${Switch} on=${room.hostPlays} onChange=${(on) => room.act('hostPlays', { on })}>I'm playing too, and I'm in all draws<//>`
+      : html`<${Switch} on=${!who.out} onChange=${(on) => room.act('out', { id: who.id, on: !on })}>Takes part in games and draws<//>
       ${sure ? html`<p>${who.name} loses their place, points and wishes.</p><div class="row"><${Button} kind="danger" onClick=${() => { room.act('kick', { id: who.id }); onClose(); }}>Yes, remove ${who.name}<//><${Button} kind="plain" onClick=${() => setSure(false)}>No<//></div>`
         : html`<${Button} kind="small plain" onClick=${() => setSure(true)}>Remove from the room<//>`}`}
   <//>`;
 }
 
 function Crowd({ room, onPerson }) {
-  const marks = new Set(room.game === 'closest' && room.view.phase === 'open' ? room.view.guessed : room.game === 'santa' && !room.view.drawn ? room.view.people.filter((p) => p.wishes).map((p) => p.id) : []);
-  const inDraw = ['wheel', 'groups', 'order', 'santa'].includes(room.game);
+  const marks = new Set(room.game === 'closest' && room.view.phase === 'open' ? room.view.guessed : room.game === 'santa' && !room.view.drawn ? room.view.people.filter((p) => p.wishes).map((p) => p.id) : room.view?.done || []);
+  const inDraw = GAMES[room.game]?.draws;
   return html`<div class=${'crowd' + (room.people.length > 24 ? ' dense' : '')}>${room.people.map((p) => {
     const out = inDraw && (p.out || p.host && !room.hostPlays);
     const inside = html`<${Face} who=${p} size="64" data-hop=${p.id} /><span>${p.name}</span>
@@ -217,6 +234,7 @@ function Room({ code, token, go }) {
         for (const p of m.people) { if (!names[p.id] && Object.keys(names).length) sound.hop(); names[p.id] = p.name; }
         setState(m);
       }
+      if (m.t === 'quick') quick.hear(m);
       if (m.t === 'gone') setAway(true);
       if (m.t === 'oops') { sound.sad(); say(m.text); }
       if (m.t === 'bye') { if (m.why === 'busy') say('This place is open on too many pages. Please wait a little.'); else { rooms.forget(code); setBye(m.why); } }
@@ -226,7 +244,7 @@ function Room({ code, token, go }) {
           [{ transform: 'none' }, { transform: 'translateY(-34px) rotate(-14deg) scale(1.1, 1.15)' }, { transform: 'translateY(0) scale(1.15, .85)' }, { transform: 'none' }], { duration: 480, easing: 'ease-out' }));
       }
     });
-    return () => line.current.end();
+    return () => { line.current.end(); quick.forget(); };
   }, [code, token]);
 
   useEffect(() => {

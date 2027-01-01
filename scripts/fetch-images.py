@@ -35,7 +35,12 @@ Megaphone, Brain, Red question mark, Thinking face, Loudly crying face, Admissio
 Strawberry, Lemon, Blueberries, Kiwi fruit, Scroll, Stopwatch, Check mark button, Cross mark, Partying face, Sleeping face, Hot dog,
 Slot machine, Magic wand, Top hat, Kite, Fireworks, Eyes, Pencil, Wastebasket, Speaker high volume, Muted speaker, Shuffle tracks button,
 Busts in silhouette, Full moon face, Deer, Socks, Jar, Abacus, Memo, Flying saucer, Microphone, Handshake, Crossed swords, Mobile phone, Zzz, Ribbon,
-Teddy bear, Candy, Duck, Goat, Sleepy face, Nerd face, Exploding head, Face screaming in fear, Smiling face with sunglasses, Zany face, Shushing face"""
+Teddy bear, Candy, Duck, Goat, Sleepy face, Nerd face, Exploding head, Face screaming in fear, Smiling face with sunglasses, Zany face, Shushing face,
+Artist palette, Paintbrush, Crayon, Framed picture, Lying face, Smiling face with halo, Face with monocle, Ballot box with ballot, Bar chart, Raising hands,
+Pool 8 ball, Input numbers, Disguised face, Ninja, Ewe, Magnifying glass tilted left, Balance scale, Left-right arrow, Knot, Flexed biceps, Speech balloon, Clipboard,
+Hot beverage, Teacup without handle, Beach with umbrella, Snow-capped mountain, Books, Clapper board, Sunrise, Night with stars, Bicycle, Automobile, Tent, Hotel,
+Chocolate bar, Airplane, Locomotive, Soccer ball, Video game, Guitar, Musical keyboard, Cooked rice, Spaghetti, Soft ice cream, Birthday cake, Umbrella with rain drops, House, Castle,
+Dog, Cat, Dragon"""
 
 
 def names(text):

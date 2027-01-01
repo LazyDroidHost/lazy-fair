@@ -35,7 +35,7 @@ func newPlay(t *testing.T, game string, guests int) *play {
 		}
 	}
 	for _, m := range p.room.Members { // Everybody has the page open.
-		p.room.conns[&conn{room: p.room, member: m, dirty: make(chan struct{}, 1), out: make(chan []byte, 32)}] = true
+		p.room.conns[&conn{room: p.room, member: m, dirty: make(chan struct{}, 1), quick: make(chan struct{}, 1), out: make(chan []byte, 32)}] = true
 	}
 	t.Cleanup(func() {
 		p.room.mu.Lock()
@@ -529,10 +529,10 @@ func TestOnlyTheHost(t *testing.T) {
 	p.do(0, Action{Do: "kick", ID: p.id(0)})
 	want(t, "people", len(p.room.Members), 3)
 	// Nothing that guests send to a game of the host's may change anything or end the program.
-	for _, game := range []string{"rps", "buzzer", "wheel", "groups", "order", "closest", "quiz", "santa"} {
+	for _, game := range []string{"rps", "buzzer", "wheel", "groups", "order", "closest", "quiz", "santa", "poll", "sides", "likely", "lies", "odd", "bingo", "tug", "doodle"} {
 		p.do(0, Action{Do: "goto", Game: game})
 		before := p.sees(0)
-		actions := []string{"start", "open", "close", "mark", "points", "clear", "wait", "early", "finish", "resume", "spin", "once", "shuffle", "reveal", "new", "save", "skip", "next", "stop", "note", "draw", "undo", "rematch", "nonsense"}
+		actions := []string{"start", "open", "close", "mark", "points", "clear", "wait", "early", "finish", "resume", "spin", "once", "shuffle", "reveal", "new", "save", "skip", "next", "stop", "note", "draw", "undo", "rematch", "remove", "call", "mix", "wipe", "undo", "ink", "pull", "cross", "bingo", "hint", "nonsense"}
 		for _, do := range actions {
 			p.try(1, Action{Do: do, N: 3, Value: "5", Text: "x", IDs: []string{p.id(0), p.id(1)}})
 		}

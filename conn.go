@@ -28,6 +28,7 @@ type conn struct {
 	cancel context.CancelFunc
 
 	dirty chan struct{} // There is a new state. Slow pages only get the newest one.
+	quick chan struct{} // The quick part of the game has changed.
 	out   chan []byte
 
 	// These belong to the lock of the room.
@@ -36,11 +37,20 @@ type conn struct {
 	heard  int64
 	budget float64
 	spent  int64
+	paper  int // Which drawing this page has,
+	inked  int // and how many pieces of it.
 }
 
 func (c *conn) refresh() {
 	select {
 	case c.dirty <- struct{}{}:
+	default:
+	}
+}
+
+func (c *conn) hurry() {
+	select {
+	case c.quick <- struct{}{}:
 	default:
 	}
 }
@@ -111,7 +121,7 @@ func (s *site) live(w http.ResponseWriter, req *http.Request) {
 		leave("closed")
 		return
 	}
-	c := &conn{room: r, cancel: cancel, dirty: make(chan struct{}, 1), out: make(chan []byte, 32), budget: 40, heard: now(), spent: now()}
+	c := &conn{room: r, cancel: cancel, dirty: make(chan struct{}, 1), quick: make(chan struct{}, 1), out: make(chan []byte, 32), budget: 40, heard: now(), spent: now()}
 	mark := fingerprint(first.Token)
 	r.mu.Lock()
 	pages := 0
@@ -235,13 +245,24 @@ func (c *conn) write(ctx context.Context, ws *websocket.Conn) {
 				c.room.mu.Unlock()
 				continue // The goodbye is on its way.
 			}
-			data := c.room.state(c.member)
+			data, news := c.room.state(c.member), c.room.news(c)
 			c.room.mu.Unlock()
-			if !send(data) {
+			if !send(data) || news != nil && !send(news) {
 				return
 			}
 			// When a hundred people buzz at once, they don't all need each step in between.
 			time.Sleep(25 * time.Millisecond)
+		case <-c.quick:
+			c.room.mu.Lock()
+			var news []byte
+			if !c.room.closed && c.room.member(c.member.ID) != nil {
+				news = c.room.news(c)
+			}
+			c.room.mu.Unlock()
+			if news != nil && !send(news) {
+				return
+			}
+			time.Sleep(60 * time.Millisecond) // Smooth enough, and it doesn't keep a phone that hosts too busy.
 		case <-ping.C:
 			c.room.mu.Lock()
 			at := now()

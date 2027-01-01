@@ -37,7 +37,7 @@ their pictures in `browser-test/shots` and `browser-test/shots-phones`. **Look a
 | `room.go` | One room: its members, what they may do, and what each of them gets to see |
 | `conn.go` | One open page: its WebSocket, and how far away it is |
 | `site.go` | Everything else over HTTP: the files, opening and joining, the QR code, the limits |
-| `game_*.go` | The rules of each game |
+| `game_*.go` | The rules of each game. `words.go` has the words for Doodle Guess and Odd One Out |
 | `web/js/app.js` | The pages around the games |
 | `web/js/lib.js`, `web/js/net.js` | What all games share, and the connection |
 | `web/js/games/*.js` | The page of each game |
@@ -63,10 +63,11 @@ The pages use [Preact and htm](https://github.com/developit/htm), in one small f
    - `view`: what this member may see.
    - `left`: somebody has left the room.
    - `next` and `wake`: for games that go on by themselves, such as when the time is over. Otherwise, `next` returns 0.
+   - `quick`, only if something changes many times per second, such as a drawing. When `act` returns `quickly`, only that goes to the pages.
 2. In `room.go`, add it to `Room`, to `game` and to `started`. Fields that start with a capital letter are saved.
-3. Write `web/js/games/yours.js`, and add it to `GAMES` in `web/js/app.js`.
+3. Write `web/js/games/yours.js`, and add it to `GAMES` in `web/js/app.js`, with `draws: true` if only those play who take part (`inDraws`).
 4. Give it colors at the top of `web/style.css`.
-5. Add tests to `games_test.go`, and a round to `browser-test/play.js`.
+5. Add tests to `booths_test.go`, and a round to `browser-test/play.js`.
 
 **Be careful with fields that exist already.** Rooms from before an update are read with the new version.
 

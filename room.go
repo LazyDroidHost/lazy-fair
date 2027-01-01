@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -52,6 +53,14 @@ type Room struct {
 	Closest *Closest `json:",omitempty"`
 	Quiz    *Quiz    `json:",omitempty"`
 	Santa   *Santa   `json:",omitempty"`
+	Poll    *Poll    `json:",omitempty"`
+	Sides   *Sides   `json:",omitempty"`
+	Likely  *Likely  `json:",omitempty"`
+	Lies    *Lies    `json:",omitempty"`
+	Odd     *Odd     `json:",omitempty"`
+	Bingo   *Bingo   `json:",omitempty"`
+	Tug     *Tug     `json:",omitempty"`
+	Doodle  *Doodle  `json:",omitempty"`
 
 	hub     *hub
 	mu      sync.Mutex
@@ -75,6 +84,10 @@ type Action struct {
 	On        bool
 	Questions []Question
 	Wishes    []Wish
+	Choices   []string
+	Extra     int
+	Minutes   int
+	Ink       *Ink
 
 	at int64 // When it happened, without the way to the phone.
 }
@@ -87,6 +100,14 @@ type Game interface {
 	next() int64 // When something happens by itself, or 0.
 	wake(r *Room, at int64)
 }
+
+// quick is for games in which something changes many times per second. Then only that goes to the pages, instead of everything.
+type quick interface {
+	quick(c *conn) any // What this page doesn't have yet, or nil.
+}
+
+// A game returns quickly when only its quick part has changed.
+var quickly = errors.New("only the quick part has changed")
 
 func (r *Room) game(name string) Game {
 	switch name {
@@ -130,6 +151,46 @@ func (r *Room) game(name string) Game {
 			r.Santa = &Santa{Wishes: map[string][]Wish{}, Pairs: map[string]string{}}
 		}
 		return r.Santa
+	case "poll":
+		if r.Poll == nil {
+			r.Poll = &Poll{Phase: "setup", Most: 1, Minutes: 5}
+		}
+		return r.Poll
+	case "sides":
+		if r.Sides == nil {
+			r.Sides = &Sides{Phase: "setup"}
+		}
+		return r.Sides
+	case "likely":
+		if r.Likely == nil {
+			r.Likely = &Likely{Phase: "setup"}
+		}
+		return r.Likely
+	case "lies":
+		if r.Lies == nil {
+			r.Lies = &Lies{Phase: "write", Seconds: 60, Sheets: map[string]*Sheet{}, Scores: map[string]int{}}
+		}
+		return r.Lies
+	case "odd":
+		if r.Odd == nil {
+			r.Odd = &Odd{Phase: "setup", Hints: 1}
+		}
+		return r.Odd
+	case "bingo":
+		if r.Bingo == nil {
+			r.Bingo = &Bingo{Phase: "setup"}
+		}
+		return r.Bingo
+	case "tug":
+		if r.Tug == nil {
+			r.Tug = &Tug{Phase: "setup", Seconds: 20}
+		}
+		return r.Tug
+	case "doodle":
+		if r.Doodle == nil {
+			r.Doodle = &Doodle{Phase: "setup", Seconds: 80, Scores: map[string]int{}}
+		}
+		return r.Doodle
 	}
 	return nil
 }
@@ -160,6 +221,30 @@ func (r *Room) started() []Game {
 	}
 	if r.Santa != nil {
 		games = append(games, r.Santa)
+	}
+	if r.Poll != nil {
+		games = append(games, r.Poll)
+	}
+	if r.Sides != nil {
+		games = append(games, r.Sides)
+	}
+	if r.Likely != nil {
+		games = append(games, r.Likely)
+	}
+	if r.Lies != nil {
+		games = append(games, r.Lies)
+	}
+	if r.Odd != nil {
+		games = append(games, r.Odd)
+	}
+	if r.Bingo != nil {
+		games = append(games, r.Bingo)
+	}
+	if r.Tug != nil {
+		games = append(games, r.Tug)
+	}
+	if r.Doodle != nil {
+		games = append(games, r.Doodle)
 	}
 	return games
 }
@@ -198,6 +283,22 @@ func (r *Room) drawable() []string {
 		}
 	}
 	return ids
+}
+
+// those are the members that something is true for, in the order in which they came.
+func (r *Room) those(are func(id string) bool) []string {
+	ids := []string{}
+	for _, m := range r.Members {
+		if are(m.ID) {
+			ids = append(ids, m.ID)
+		}
+	}
+	return ids
+}
+
+// waitsFor says if somebody who is here hasn't done something yet.
+func (r *Room) waitsFor(people []*Member, done func(id string) bool) bool {
+	return slices.ContainsFunc(people, func(m *Member) bool { return !done(m.ID) && r.online(m) })
 }
 
 func (r *Room) host() *Member {
@@ -354,7 +455,15 @@ func (r *Room) act(m *Member, a Action) error {
 		if a.Game == "" || a.Game != r.Game {
 			return nil // The host has moved on.
 		}
-		if err := r.game(r.Game).act(r, m, a); err != nil {
+		switch err := r.game(r.Game).act(r, m, a); err {
+		case nil:
+		case quickly: // It's saved with the next real change.
+			r.Active = now()
+			for c := range r.conns {
+				c.hurry()
+			}
+			return nil
+		default:
 			return err
 		}
 	}
@@ -420,6 +529,23 @@ type person struct {
 	On     bool   `json:"on"`
 	Host   bool   `json:"host"`
 	Out    bool   `json:"out"`
+}
+
+// news is the quick part of the game for one page, or nil.
+func (r *Room) news(c *conn) []byte {
+	g, ok := r.game(r.Game).(quick)
+	if !ok {
+		return nil
+	}
+	what := g.quick(c)
+	if what == nil {
+		return nil
+	}
+	data, err := json.Marshal(map[string]any{"t": "quick", "game": r.Game, "what": what})
+	if err != nil {
+		panic(err) // Nothing in there can fail.
+	}
+	return data
 }
 
 // state is everything that one member's page shows.

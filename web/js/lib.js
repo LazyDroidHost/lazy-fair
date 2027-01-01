@@ -6,6 +6,35 @@ export const AVATARS = ('fox panda koala lion tiger-face frog monkey-face pengui
   'dog-face front-facing-baby-chick turtle t-rex spouting-whale dolphin lobster flamingo parrot raccoon otter llama dragon-face robot ghost alien clown-face snowman ' +
   'jack-o-lantern honeybee snail butterfly blowfish shark beaver mouse-face wolf dodo mammoth bat seal skunk peacock giraffe zebra hippopotamus moose sauropod squid lady-beetle').split(' ');
 
+export const FOODS = ('taco pizza pineapple doughnut avocado hot-pepper cupcake popcorn watermelon sushi croissant banana cheese-wedge cherries cookie hamburger ice-cream lollipop mushroom carrot ' +
+  'broccoli pretzel coconut waffle pancakes bubble-tea dumpling peach tomato french-fries shortcake potato').split(' ');
+
+// What people type often has a picture: "Pizza", "Cats" or "A day at the beach".
+const OTHERS = ('airplane automobile balloon beach-with-umbrella bicycle birthday-cake books candy castle chocolate-bar christmas-tree clapper-board cloud cooked-rice crystal-ball duck fireworks goat guitar hot-beverage ' +
+  'hot-dog hotel house key kite kiwi-fruit lemon locomotive magic-wand microphone mobile-phone musical-keyboard night-with-stars rainbow ribbon rocket roller-coaster santa-claus snowflake soccer-ball socks spaghetti ' +
+  'strawberry sunrise teacup-without-handle teddy-bear tent top-hat umbrella-with-rain-drops video-game').split(' ');
+const ALSO = {
+  airport: 'airplane', fly: 'airplane', flight: 'airplane', plane: 'airplane', car: 'automobile', drive: 'automobile', beach: 'beach-with-umbrella', sea: 'beach-with-umbrella', summer: 'sun-with-face', sun: 'sun-with-face', bike: 'bicycle',
+  cake: 'birthday-cake', book: 'books', read: 'books', chocolate: 'chocolate-bar', movie: 'clapper-board', cinema: 'clapper-board', film: 'clapper-board', rice: 'cooked-rice', coffee: 'hot-beverage', tea: 'teacup-without-handle',
+  train: 'locomotive', phone: 'mobile-phone', piano: 'musical-keyboard', music: 'guitar', night: 'night-with-stars', evening: 'night-with-stars', winter: 'snowflake', snow: 'snowflake', football: 'soccer-ball', soccer: 'soccer-ball', sport: 'soccer-ball',
+  pasta: 'spaghetti', morning: 'sunrise', camping: 'tent', rain: 'umbrella-with-rain-drops', game: 'video-game', mountain: 'snow-capped-mountain', cat: 'cat', dog: 'dog', home: 'house', city: 'night-with-stars', sock: 'socks', sweet: 'candy', future: 'crystal-ball', yes: 'check-mark-button', no: 'cross-mark',
+};
+const FOOD = { fries: 'french-fries', burger: 'hamburger', donut: 'doughnut', cheese: 'cheese-wedge', pancake: 'pancakes', cherry: 'cherries', chili: 'hot-pepper', salad: 'broccoli', vegetable: 'carrot', breakfast: 'pancakes' };
+export function picture(text, otherwise) {
+  const whole = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  for (const word of [whole, ...whole.split('-')]) {
+    for (const one of [word, word.replace(/s$/, ''), word.replace(/es$/, '')]) {
+      if (FOODS.includes(one)) return 't/' + one;
+      if (FOOD[one]) return 't/' + FOOD[one];
+      if (OTHERS.includes(one)) return 'i/' + one;
+      if (Object.hasOwn(ALSO, one)) return 'i/' + ALSO[one];
+      const animal = AVATARS.find((a) => a === one || a === one + '-face');
+      if (animal) return 'a/' + animal;
+    }
+  }
+  return otherwise;
+}
+
 export const pick = (list) => list[Math.floor(Math.random() * list.length)];
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
@@ -76,6 +105,24 @@ export function useDo(key, what) {
     if (seen.current !== key) { seen.current = key; what(); }
   }, [key]);
 }
+
+// ---- What changes many times per second, such as a drawing, comes on its own, without the rest of the room.
+// A page can hear of it before it shows the game, so it's kept. "from: 0" means that it starts again.
+export const quick = {
+  heard: {}, ears: new Set(),
+  hear({ game, what }) {
+    if (!what.from || !this.heard[game]) this.heard[game] = [];
+    this.heard[game].push(what);
+    for (const ear of this.ears) ear(game, what);
+  },
+  forget() { this.heard = {}; },
+  listen(game, what) {
+    const ear = (from, news) => { if (from === game) what(news); };
+    (this.heard[game] || []).forEach(what);
+    this.ears.add(ear);
+    return () => this.ears.delete(ear);
+  },
+};
 
 // ---- Sounds. They are made here, so there is nothing to download.
 let audio;
@@ -177,8 +224,24 @@ export function Countdown({ view }) {
   const all = view.endsAt - view.openAt, left = Math.min(all, Math.max(0, view.endsAt - now));
   const last = Math.ceil(left / 1000);
   useDo(last, () => { if (last <= 5 && last > 0) sound.tick(); });
-  return html`<div class="timer" role="timer"><div style=${{ transform: `scaleX(${left / all})` }} class=${last <= Math.min(5, all / 2000) ? 'hurry' : ''}></div><b>${last}</b></div>`;
+  return html`<div class="timer" role="timer"><div style=${{ transform: `scaleX(${left / all})` }} class=${last <= Math.min(5, all / 2000) ? 'hurry' : ''}></div><b>${all > 120000 ? `${Math.floor(last / 60)}:${String(last % 60).padStart(2, '0')}` : last}</b></div>`;
 }
+
+// Playing is for hosts who want to play along. Most of them only run the big screen.
+export const Playing = ({ room }) => html`<${Switch} on=${room.hostPlays} onChange=${(on) => room.act('hostPlays', { on })}>I'm playing too<//>`;
+
+// Champions puts somebody on the stage, or several if they're equal.
+export const Champions = ({ room, ids, children, crown = true }) => html`<section class="panel center champion"><div class=${'face' + (ids.length > 1 ? ' several' : '')}>${ids.length > 1 ? ids.slice(0, 6).map((id) => html`<${Face} key=${id} who=${room.who(id)} size="96" data-hop=${id} class="bob" />`)
+  : html`${crown && html`<${Pic} of="i/crown" size="64" class="crown" />`}<${Face} who=${room.who(ids[0])} size="200" data-hop=${ids[0]} />`}</div>${children}</section>`;
+
+// Scores is a list of points, the best first.
+export const Scores = ({ room, scores, title = 'Points' }) => {
+  const rows = Object.entries(scores).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+  return rows.length > 0 && html`<section class="panel"><h2>${title}</h2><ul class="scores">${rows.map(([id, n]) => html`<li key=${id} class=${id === room.me ? 'me' : ''}><${Face} who=${room.who(id)} size="40" />${room.who(id).name}<b>${n.toLocaleString('en-US')}</b></li>`)}</ul></section>`;
+};
+
+// ranked is what the podium needs: everybody who plays, with their points.
+export const ranked = (room) => room.view.pool.map((id) => ({ id, score: room.view.scores[id] || 0 })).sort((a, b) => b.score - a.score);
 
 // StartOver is at the end of each booth, for the host. With a question, it asks that first.
 export const StartOver = ({ sure, onClick, kind = 'small plain', children }) => html`<div class="row middle">${children}<${Button} kind=${kind} onClick=${() => { if (!sure || confirm(sure)) { sound.pop(); onClick(); } }}>Start over<//></div>`;

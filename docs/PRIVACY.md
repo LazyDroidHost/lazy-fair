@@ -4,7 +4,7 @@
 
 | What | Where | How long |
 | --- | --- | --- |
-| The names, animals, answers, points and wishes in a room | In a file on the server | Until the host closes the room, or 7 days after it was last used. 90 days with wish lists |
+| The names, animals, answers, votes, drawings, points and wishes in a room | In a file on the server | Until the host closes the room, or 7 days after it was last used. 90 days with wish lists |
 | Your place in your rooms, your last name and animal, and your last quiz | Only in your browser | Until you delete the data of the website there |
 | The address of visitors | In memory, to [stop people who guess](#against-strangers) | Up to an hour or so, until the count starts again. Never in a file |
 
@@ -16,6 +16,7 @@
 
 - **Everybody in a room** sees the names and animals of the others, and how the games go.
 - **The host** also sees who has answered, guessed or made a wish list. Not what, before it's time, and never who is whose Santa.
+- **Nobody in the room** ever sees who chose what in Quick Poll, or who voted for whom in Who's Most Likely To…?
 - **Whoever has your private link** is you.
 - **Whoever runs the server can read everything**, also who is whose Santa. The rooms are plain files. If that matters to you, let somebody host who doesn't play.
 

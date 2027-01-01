@@ -43,8 +43,9 @@ const ANIMALS = Object.fromEntries(NAMES.map((name, i) => [name, ['fox', 'panda'
 const problems = [];
 // What browsers say that isn't our mistake: the wrong password that we try, a font that Firefox repairs, a room that isn't
 // there, and the style that Playwright adds for a picture in WebKit.
-const FINE = /status of 40[34]|downloadable font|preloaded with link preload|Refused to apply a stylesheet/;
+const FINE = /status of 40[34]|downloadable font|preloaded with link preload|Refused to apply a stylesheet|willReadFrequently/;
 let visitors = 0;
+const opened = {}; // The pages of each game. They are closed after it: too many at once are too much for the sound of a computer.
 
 function wait(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
@@ -67,6 +68,7 @@ async function open(label, name, size) {
     sheet.replaceSync('.sun, .cloud { animation-play-state: paused !important; }');
     document.adoptedStyleSheets = [sheet];
   });
+  (opened[label] ||= []).push(context);
   const page = await context.newPage();
   page.label = `${label}-${name}`;
   page.setDefaultTimeout(15000);
@@ -84,7 +86,7 @@ function look() {
   const middle = (e) => (box(e).left + box(e).right) / 2;
   const scope = document.querySelector('dialog[open]') || document.getElementById('app');
   const seen = [...scope.querySelectorAll('*')].filter((e) => box(e).width > 0 && box(e).height > 0 && getComputedStyle(e).visibility !== 'hidden'
-    && !e.closest('.ferris, .prizewheel, .snow, .hill > svg, .awning, .shaking, .knob, .switch input, option'));
+    && !e.closest('.ferris, .prizewheel, .snow, .rope, .hill > svg, .awning, .shaking, .knob, .switch input, option'));
   for (const e of scope.querySelectorAll('img')) if (e.parentElement.offsetWidth && getComputedStyle(e).display !== 'none' && !(e.offsetWidth && e.offsetHeight)) wrong.push(`invisible: ${name(e)} ${e.getAttribute('src')}`);
   for (const e of seen) {
     const at = box(e);
@@ -96,6 +98,7 @@ function look() {
     }
     const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     if (text && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'hidden' && !e.closest('.crowd')) wrong.push(`text is cut: ${name(e)}`);
+    if (text && at.height > 70 && at.height > at.width * 3) wrong.push(`squeezed: ${name(e)} ${Math.round(at.width)} x ${Math.round(at.height)}`);
     if (text && parseFloat(getComputedStyle(e).fontSize) < 11.5) wrong.push(`tiny text: ${name(e)}`);
     if (e.matches('button, a.btn, input, select, textarea') && (at.height < 38 || at.width < 38) && !e.matches('input[type=radio]')) wrong.push(`hard to hit: ${name(e)} ${Math.round(at.width)} x ${Math.round(at.height)}`);
   }
@@ -159,6 +162,7 @@ async function room(label, guests, password) {
   for (const name of Object.keys(ANIMALS).slice(1, guests + 1)) {
     const page = await open(label, name, PHONE);
     await page.goto(host.url());
+    await page.locator('input:focus').waitFor(); // The page puts the cursor there. Otherwise, it can do so while we type somewhere else.
     await page.getByLabel('Your name').fill(name);
     if (password) {
       await page.getByLabel('Room password').fill('nope');
@@ -376,7 +380,7 @@ const tests = {
     await booth(host, 'Group Mixer');
     await shot(g[0], 'groups-wait-phone');
     await host.getByRole('button', { name: new RegExp('^' + ANA) }).click();
-    await host.getByText("I'm in the draws too").click();
+    await host.getByText("I'm playing too").click();
     await host.keyboard.press('Escape');
     await host.getByText('7 people make 4 groups: 2 + 2 + 2 + 1').waitFor();
     await host.getByRole('radio', { name: 'Never fewer than 2' }).click();
@@ -461,7 +465,7 @@ const tests = {
     await btn(host, 'Paste or copy as text').click();
     const text = host.getByLabel('Questions', { exact: true });
     await shot(host, 'quiz-text', false);
-    await text.fill((pictures ? '' : '(60) ') + await text.inputValue() + '\n\n(5) True?\n- No\n* Yes'); // Slow machines need more time for all the pictures.
+    await text.fill((pictures ? '' : '(60) ') + await text.inputValue() + '\n\n(8) True?\n- No\n* Yes'); // Slow machines need more time for all the pictures.
     await btn(host, 'Use these').click();
     await btn(host, 'Start the quiz').click();
     await g[0].locator('.three').waitFor();
@@ -535,9 +539,320 @@ const tests = {
     await btn(host, 'Start over').click();
     await host.getByText('3 people, 3 wish lists').waitFor(); // The wishes stay.
   },
+
+  async poll() {
+    const [host, ...g] = await room('poll', 4);
+    await booth(host, 'Quick Poll');
+    await g[0].getByText('Your opinion, please!').waitFor();
+    await shot(g[0], 'poll-wait-phone');
+    await host.getByLabel('Your question').fill('What do we eat on Friday?');
+    for (const [i, text] of ['Pizza', 'Sushi', 'Something nobody has ever heard of before'].entries()) await host.getByLabel(`Choice ${i + 1}`, { exact: true }).fill(text);
+    await host.getByLabel('Choices that each person can take').getByLabel('More').click();
+    await host.getByLabel('Extra choices that guests may add').getByLabel('More').click();
+    await host.getByRole('radio', { name: 'The whole room' }).click();
+    if (await host.getByLabel('Minutes to vote').inputValue() !== '5') problems.push('the poll has other minutes than 5');
+    await shot(host, 'poll-setup');
+    await btn(host, 'Ask everybody').click();
+    await g[0].getByText('Take up to 2 more').waitFor();
+    await g[0].getByText('5:00').or(g[0].getByText(/4:5\d/)).waitFor();
+    await g[0].getByLabel('Another choice').fill('Tacos');
+    await btn(g[0], 'Add it').click();
+    await g[1].getByRole('button', { name: 'Tacos' }).waitFor();
+    for (const page of g) await page.getByLabel('Another choice').waitFor({ state: 'detached' }); // One for the whole room.
+    for (const [page, picks] of [[g[0], ['Tacos', 'Pizza']], [g[1], ['Tacos']], [g[2], ['Sushi', 'Tacos']]]) for (const one of picks) {
+      await page.getByRole('button', { name: one }).click();
+      await page.getByRole('button', { name: one, pressed: true }).waitFor();
+    }
+    await g[0].getByText("That's all 2").waitFor();
+    await host.getByText('3 people have voted').waitFor();
+    await shot(host, 'poll-open');
+    await shot(g[0], 'poll-phone');
+    await btn(host, 'Close the poll now').click();
+    await g[0].getByText('3 people voted, with up to 2 choices each.').waitFor();
+    await wait(1400);
+    if (!/Tacos\s*3/.test(await host.locator('.bars li').first().innerText())) problems.push('the poll counts wrong');
+    await shot(host, 'poll');
+    await shot(g[0], 'poll-result-phone');
+    await btn(host, 'Start over').click();
+    if (await host.getByLabel('Choice 2', { exact: true }).inputValue() !== 'Sushi') problems.push('the poll forgets its choices');
+    await host.getByLabel('Extra choices that guests may add').getByLabel('Less').click();
+    await host.getByLabel('Choices that each person can take').getByLabel('Less').click();
+    await btn(host, 'Ask everybody').click();
+    for (const page of g) await page.getByRole('button', { name: 'Sushi' }).click();
+    await host.getByText('4 people voted.').waitFor(); // Nobody can add anything, so it ends when all are done.
+  },
+
+  async sides() {
+    const [host, ...g] = await room('sides', 5);
+    await booth(host, 'This or That');
+    await g[0].getByText('This or that?').waitFor();
+    await host.getByLabel('This').fill('Pizza');
+    await host.getByLabel('or that').fill('Tacos');
+    await shot(host, 'sides-setup');
+    await btn(host, 'Choose your side!').click();
+    await g[0].getByText('Tap your side!').waitFor();
+    await shot(g[0], 'sides-start-phone');
+    for (const [i, side] of ['Pizza', 'Tacos', 'Tacos', 'Pizza', 'Tacos'].entries()) await btn(g[i], side).click();
+    await btn(g[0], 'Tacos').click(); // Changes sides.
+    await host.getByText('5 people have a side.').waitFor();
+    await wait(700);
+    await shot(host, 'sides');
+    await shot(g[0], 'sides-phone');
+    await btn(host, 'Stop! Nobody moves').click();
+    await g[0].getByText('Tacos!').waitFor();
+    await g[0].getByText('80%').waitFor();
+    await wait(700);
+    await shot(host, 'sides-done');
+    await shot(g[0], 'sides-done-phone');
+    await btn(host, 'Next pair').click();
+    await btn(host, 'Another pair').click();
+  },
+
+  async likely() {
+    const [host, ...g] = await room('likely', 4);
+    await booth(host, "Who's Most Likely");
+    await shot(g[0], 'likely-wait-phone');
+    await btn(host, 'Another idea').click();
+    await host.getByLabel("Who's most likely to…").fill('befriend a ghost');
+    await shot(host, 'likely-setup');
+    await btn(host, 'Ask everybody').click();
+    await g[0].getByText("Who's most likely to befriend a ghost?").waitFor();
+    await g[0].locator('.picker').nth(1).click();
+    await g[0].getByText('Your secret is safe.').waitFor();
+    await wait(500);
+    await shot(g[0], 'likely-phone');
+    await shot(host, 'likely-open');
+    await g[1].locator('.picker').nth(1).click();
+    await g[2].locator('.picker').nth(0).click();
+    await g[3].locator('.picker').nth(1).click(); // The last one, so it ends.
+    await g[1].getByText("It's you!").waitFor();
+    await wait(2200);
+    await shot(host, 'likely');
+    await shot(g[1], 'likely-you-phone');
+    await btn(host, 'Next question').click(); // And now with two winners.
+    await btn(host, 'Ask everybody').click();
+    for (const [i, page] of g.entries()) { await page.locator('.picker').nth(i % 2).click(); if (i < 3) await page.getByText('Your secret is safe.').waitFor(); }
+    await host.locator('.several').waitFor();
+    await wait(700);
+    await shot(host, 'likely-two');
+  },
+
+  async lies() {
+    const [host, ...g] = await room('lies', 3);
+    await booth(host, 'Two Truths');
+    const names = [BEN, CHLOE, DONG], lies = ['I once shook hands with a penguin.', 'I can whistle with my nose.', 'I have a twin.'];
+    for (const [i, page] of g.entries()) {
+      await page.getByLabel('Something true').fill(['I have been on TV.', 'I can juggle five lemons.', 'My first pet was a snail called Turbo, and it lived in the kitchen for years.'][i]);
+      await page.getByLabel('Something else that is true').fill('I have never seen the sea.');
+      await page.getByLabel('A lie').fill(lies[i]);
+      if (!i) await shot(page, 'lies-write-phone');
+      if (i < 2) await btn(page, "I'm ready").click();
+    }
+    await g[0].getByText("You're ready!").waitFor();
+    await host.getByText('2 of 3 players are ready').waitFor();
+    await host.getByLabel('Seconds to guess').fill('100');
+    await shot(host, 'lies-start');
+    await shot(g[0], 'lies-ready-phone');
+    await btn(host, 'Start with somebody').click();
+    await host.getByText('Which one is a lie').waitFor();
+    for (let turn = 0; turn < 2; turn++) {
+      const title = await host.locator('.speaker h2').textContent();
+      const who = names.findIndex((name) => title.includes(name)), others = [0, 1, 2].filter((i) => i !== who);
+      if (!turn) { await shot(g[others[0]], 'lies-phone'); await shot(g[who], 'lies-mine-phone'); }
+      await g[others[0]].getByRole('button', { name: lies[who] }).click();
+      await g[others[0]].getByText('You can still change your mind.').waitFor();
+      await g[others[1]].getByRole('button', { name: 'I have never seen the sea.' }).click();
+      await g[others[0]].getByText('You found the lie! +1').waitFor();
+      await g[others[1]].getByText('Fooled! That one is true.').waitFor();
+      await g[who].getByText('You fooled 1 person! +1').waitFor();
+      await wait(1200);
+      if (!turn) { await shot(host, 'lies'); await shot(g[others[0]], 'lies-found-phone'); await btn(host, 'Next person').click(); await host.getByText('Which one is a lie').waitFor(); }
+    }
+    await shot(g[2], 'lies-late-phone'); // Can still write now.
+    await btn(host, 'And the winner is…').click();
+    await g[0].locator('.podium').waitFor();
+    await wait(1500);
+    await shot(host, 'lies-podium');
+    await btn(host, 'Keep playing').click();
+    await btn(host, 'Start over').click();
+    await host.getByText('0 of 3 players are ready').waitFor();
+  },
+
+  async odd() {
+    const [host, ...g] = await room('odd', 4);
+    await booth(host, 'Odd One Out');
+    const names = [BEN, CHLOE, DONG, NAMES[4]];
+    await shot(host, 'odd-setup');
+    await shot(g[0], 'odd-wait-phone');
+    await btn(host, 'Hand out the words').click();
+    await Promise.all(g.map((page) => page.locator('.secretcard').waitFor()));
+    const odd = (await Promise.all(g.map((page) => page.getByText("You're the odd one out!").count()))).indexOf(1);
+    const words = await Promise.all(g.map((page, i) => i === odd ? '' : page.locator('.secretcard .huge').textContent()));
+    if (odd < 0 || new Set(words.filter(Boolean)).size !== 1) problems.push('the secret words are wrong: ' + words);
+    if ((await host.content()).includes(`>${words.find(Boolean)}<`)) problems.push('the host can see the secret word');
+    for (const hint of ['Crunchy', 'Incomprehensibilities', 'Saturday']) {
+      const title = host.locator('.speaker h2');
+      const before = await title.textContent(), turn = names.findIndex((name) => before === `It's ${name}'s turn`);
+      await g[turn].getByLabel('Your turn! One word, please').fill(hint);
+      if (hint === 'Saturday') { await shot(g[turn], 'odd-turn-phone'); await shot(g[odd], 'odd-phone'); await shot(host, 'odd-hints'); }
+      await btn(g[turn], 'Say it').click();
+      await host.getByText(hint).waitFor();
+    }
+    await host.getByRole('button', { name: /^Skip/ }).click();
+    await g[0].getByText('Who is the odd one out?').waitFor();
+    await shot(g[0], 'odd-vote-phone');
+    for (const [i, page] of g.entries()) await page.getByRole('button', { name: names[i === odd ? (odd + 1) % 4 : odd] }).last().click();
+    await host.getByText('Caught!').waitFor();
+    await wait(2200);
+    await shot(host, 'odd');
+    await shot(g[odd], 'odd-caught-phone');
+    await btn(host, 'Next round').click();
+    await g[0].locator('.secretcard').waitFor();
+  },
+
+  async bingo() {
+    const [host, ...g] = await room('bingo', 3);
+    await booth(host, 'Bingo');
+    await shot(host, 'bingo-setup');
+    await btn(host, 'Hand out the cards').click();
+    await g[0].locator('.cells').waitFor();
+    await shot(host, 'bingo-start');
+    const cards = await Promise.all(g.map(async (page) => new Set((await page.locator('.cells button').allTextContents()).map(Number))));
+    await g[1].locator('.cells button').first().click();
+    await g[1].getByText("That number hasn't come yet.").waitFor();
+    let won = -1;
+    for (let calls = 1; won < 0 && calls <= 75; calls++) {
+      await host.getByRole('button', { name: /^(Draw a number|Next number)$/ }).click();
+      await host.getByText(calls === 1 ? '1 number so far.' : `${calls} numbers so far.`).waitFor();
+      const n = Number((await host.locator('.bigball .ball').textContent()).slice(1));
+      for (const [i, page] of g.entries()) if (cards[i].has(n)) {
+        const cell = page.locator('.cells').getByRole('button', { name: new RegExp(` ${n}$`) });
+        await cell.click();
+        await page.locator('.cells [aria-pressed="true"]', { hasText: String(n) }).first().waitFor();
+        if (won < 0 && await btn(page, 'Bingo!').count()) won = i;
+      }
+      if (calls === 12) { await shot(g[0], 'bingo-phone'); await shot(host, 'bingo-middle'); }
+    }
+    await shot(g[won], 'bingo-ready-phone');
+    await btn(g[won], 'Bingo!').click({ force: true }); // It never stands still.
+    await g[won].getByText('You have a bingo!').waitFor();
+    await wait(1200);
+    await shot(host, 'bingo');
+    await shot(g[won], 'bingo-won-phone');
+    await host.getByRole('button', { name: 'All booths' }).click(); // And with a card for the host.
+    await booth(host, 'Bingo');
+    await btn(host, 'Start over').click();
+    await host.getByText("I'm playing too").click();
+    await host.getByRole('radio', { name: 'The full card' }).click();
+    await btn(host, 'Hand out the cards').click();
+    await host.locator('.cells').waitFor();
+    await btn(host, 'Draw a number').click();
+    await wait(600);
+    await shot(host, 'bingo-host-plays');
+  },
+
+  async tug() {
+    const [host, ...g] = await room('tug', 5);
+    await booth(host, 'Tug of War');
+    await g[0].getByText('You pull for the').waitFor();
+    await btn(host, 'Mix the teams').click();
+    await host.getByLabel('Seconds to pull').fill('6');
+    await shot(host, 'tug-setup');
+    await shot(g[0], 'tug-wait-phone');
+    const red = /Strawberries/.test(await g[0].locator('.lead').textContent());
+    await btn(host, 'Grab the rope!').click();
+    await g[0].locator('.buzzer').waitFor();
+    await shot(g[0], 'tug-count-phone');
+    await btn(g[0], 'Pull!').waitFor();
+    for (let i = 0; i < 20; i++) { await g[0].locator('.buzzer').dispatchEvent('pointerdown'); await wait(40); }
+    await wait(500);
+    if (!/translateX\(-?\d/.test(await host.locator('.rope').getAttribute('style')) || (await host.locator('.rope').getAttribute('style')).includes('(0%')) problems.push('the rope does not move');
+    await shot(host, 'tug');
+    await shot(g[0], 'tug-phone');
+    await host.getByText(`The ${red ? 'Strawberries' : 'Blueberries'} win!`).waitFor();
+    await g[0].getByText('The strongest thumb: yours').waitFor();
+    await wait(700);
+    await shot(host, 'tug-won');
+    await shot(g[1], 'tug-won-phone');
+    await btn(host, 'Again!').click();
+    await g[0].getByText('3', { exact: true }).waitFor();
+  },
+
+  async doodle() {
+    const [host, ...g] = await room('doodle', 3);
+    await booth(host, 'Doodle Guess');
+    await host.getByLabel('Seconds to draw').fill('120');
+    await shot(host, 'doodle-setup');
+    await shot(g[0], 'doodle-wait-phone');
+    await btn(host, 'Choose the first artist').click();
+    await host.getByText('is choosing a word').waitFor();
+    const names = [BEN, CHLOE, DONG];
+    const title = await host.locator('.speaker h2').textContent();
+    const who = names.findIndex((name) => title.includes(name)), [one, two] = [0, 1, 2].filter((i) => i !== who).map((i) => g[i]), artist = g[who];
+    await shot(artist, 'doodle-words-phone');
+    await shot(one, 'doodle-choosing-phone');
+    const word = await artist.locator('.words button').nth(1).textContent();
+    await artist.locator('.words button').nth(1).click();
+    await artist.locator('canvas').waitFor();
+    const line = async (from, to, steps = 12) => {
+      await artist.locator('canvas').scrollIntoViewIfNeeded();
+      const box = await artist.locator('canvas').boundingBox(), at = ([x, y]) => [box.x + x * box.width, box.y + y * box.height];
+      await artist.mouse.move(...at(from));
+      await artist.mouse.down();
+      for (let i = 1; i <= steps; i++) { await artist.mouse.move(...at([from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps + Math.sin(i) * 0.03])); await wait(15); }
+      await artist.mouse.up();
+    };
+    // The same dots have to be on both papers.
+    const ink = (page) => page.locator('canvas').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, 1000, 750).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] && (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250)) n++; return n; });
+    const same = async (what) => {
+      for (let i = 0; i < 30; i++) { const [a, b, c] = [await ink(artist), await ink(host), await ink(one)]; if (Math.abs(a - b) <= a / 50 && b === c && (a > 500 || what.includes('empty'))) return; await wait(100); }
+      problems.push(`${what}: the papers differ, ${await ink(artist)}, ${await ink(host)} and ${await ink(one)} dots`);
+    };
+    await line([0.2, 0.7], [0.5, 0.2]);
+    await same('the first line');
+    await artist.getByRole('radio', { name: 'Red' }).click();
+    await line([0.5, 0.2], [0.8, 0.7]);
+    await same('two lines');
+    await artist.getByRole('radio', { name: 'Green' }).click();
+    await artist.getByRole('radio', { name: 'Thick' }).click();
+    await line([0.2, 0.5], [0.8, 0.5]);
+    await btn(artist, 'Undo').click();
+    await wait(300);
+    await same('after Undo');
+    await btn(artist, 'Empty the paper').click();
+    await wait(300);
+    await same('an empty paper');
+    await artist.getByRole('radio', { name: 'Medium' }).click();
+    for (const [color, from, to] of [['Blue', [0.15, 0.75], [0.85, 0.75]], ['Brown', [0.3, 0.75], [0.3, 0.45]], ['Brown', [0.7, 0.45], [0.7, 0.75]], ['Red', [0.25, 0.45], [0.5, 0.18]], ['Red', [0.5, 0.18], [0.75, 0.45]], ['Yellow', [0.84, 0.16], [0.9, 0.2]]]) { await artist.getByRole('radio', { name: color }).click(); await line(from, to); }
+    await same('a house');
+    if (await one.getByText(word, { exact: true }).count() || await host.getByText(word, { exact: true }).count()) problems.push('somebody can see the word');
+    for (const [page, guess] of [[one, 'a grumpy cloud'], [two, 'my old school'], [one, 'Atlantis']]) { await page.getByLabel('Your guess').fill(guess); await btn(page, 'Guess').click(); await host.getByText(guess).waitFor(); }
+    await shot(two, 'doodle-phone');
+    await shot(artist, 'doodle-draw-phone');
+    await one.getByLabel('Your guess').fill(word.toUpperCase());
+    await btn(one, 'Guess').click();
+    await one.getByText("You've got it!").waitFor();
+    await wait(600);
+    await shot(host, 'doodle');
+    await shot(one, 'doodle-found-phone');
+    await one.reload(); // The drawing comes back.
+    await one.locator('canvas').waitFor();
+    await same('after opening the page again');
+    await btn(host, 'Show the word now').click();
+    await two.locator('.wordline', { hasText: word }).waitFor();
+    await wait(600);
+    await shot(host, 'doodle-show');
+    await shot(two, 'doodle-show-phone');
+    await btn(host, 'Finish').click();
+    await one.locator('.podium').waitFor();
+    await btn(host, 'Keep playing').click();
+    await btn(host, 'Next artist').click();
+    await host.getByText('is choosing a word').waitFor();
+  },
 };
 
-const games = Object.keys(tests).filter((name) => !only.length || only.includes(name));
+const [part, parts] = (process.env.PART || '1/1').split('/').map(Number); // PART=2/3 plays the second third of them.
+const games = Object.keys(tests).filter((name) => !only.length || only.includes(name)).filter((_, i) => i % parts === part - 1);
 const play = async (name) => {
   const start = Date.now();
   try {
@@ -545,10 +860,12 @@ const play = async (name) => {
     console.log(`ok    ${name}, ${((Date.now() - start) / 1000).toFixed(1)} s`);
   } catch (e) {
     problems.push(`${name}: ${e.message.slice(0, 900)}`);
+    for (const page of (opened[name] || []).flatMap((context) => context.pages())) await page.screenshot({ path: join(shots, `failed-${page.label}.png`) }).catch(() => {});
   }
+  await Promise.all((opened[name] || []).map((context) => context.close()));
 };
-// All at the same time, or as many as JOBS says.
-await Promise.all([...Array(Number(process.env.JOBS) || games.length)].map(async () => { while (games.length) await play(games.shift()); }));
+// Several at the same time: as many as JOBS says.
+await Promise.all([...Array(Number(process.env.JOBS) || 9)].map(async () => { while (games.length) await play(games.shift()); }));
 
 if (pictures && !problems.length) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
@@ -564,7 +881,7 @@ if (pictures && !problems.length) {
     return canvas.toDataURL('image/webp', 0.86).split(',')[1];
   }, [from, width]), 'base64'));
   mkdirSync(join(here, '../docs/images'), { recursive: true });
-  for (const name of ['lobby', 'rps', 'buzzer', 'quiz', 'closest', 'wheel', 'groups', 'order']) await save(name, read(name), 1180);
+  for (const name of ['lobby', 'rps', 'buzzer', 'quiz', 'closest', 'wheel', 'groups', 'order', 'doodle', 'lies', 'odd', 'likely', 'sides', 'poll', 'bingo', 'tug']) await save(name, read(name), 1180);
   for (const name of ['santa-link', 'santa-phone']) await save(name, read(name), 585);
   const phone = (name, style) => `<img class="phone" src="${read(name)}" style="${style}">`;
   const look = `<style>body{margin:0;overflow:hidden;background:transparent}img{display:block}.phone{width:292px;border:11px solid #33184a;border-radius:46px;box-shadow:0 12px 0 rgba(51,24,74,.25)}

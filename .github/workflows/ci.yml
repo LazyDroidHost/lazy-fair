@@ -36,10 +36,12 @@ jobs:
         include:
           - { name: computer, engine: chromium, script: test }
           - { name: phones, engine: chromium, script: phones }
-          - { name: iphones, engine: webkit, script: phones, jobs: 2 } # It's slow here.
+          - { name: iphones 1, engine: webkit, script: phones, jobs: 2, part: 1/2 } # It's slow here.
+          - { name: iphones 2, engine: webkit, script: phones, jobs: 2, part: 2/2 }
     env:
       ENGINE: ${{ matrix.engine }}
       JOBS: ${{ matrix.jobs }}
+      PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
