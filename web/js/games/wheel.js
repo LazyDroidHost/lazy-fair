@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, useLayoutEffect, clock, calm, sound, confetti, many, Pic, Face, Button, Switch, Waiting } from '../lib.js';
+import { html, useState, useEffect, useRef, useLayoutEffect, clock, calm, sound, confetti, many, Pic, Face, StartOver, Switch, Waiting } from '../lib.js';
 
 const SPIN = 6500; // The server has the same number.
 const COLORS = ['#ff5a5f', '#ffc933', '#2fb7a3', '#8a5cf0', '#ff7eb6', '#4fbdf0', '#ff914d', '#7cc55a'];
@@ -69,7 +69,7 @@ export function Wheel({ room }) {
         : html`<h2>${pool.length ? `${many(pool.length, 'person', 'people')} on the wheel` : 'Nobody is on the wheel'}</h2>${!isHost && html`<p>${room.host.name} will spin it soon. Fingers crossed!</p>`}`}</div>
       ${isHost && html`<div class="panel"><${Switch} on=${view.once} onChange=${(on) => room.act('once', { on })}>Winners leave the wheel, so nobody wins twice<//>
         <p class="small">Tap people on the hill to take them off the wheel, or yourself to get on it.</p></div>`}
-      ${won.length > 0 && html`<div class="panel"><h3>Winners so far</h3><ol class="winners" reversed start=${won.length}>${won.slice(0, 20).map((id, i) => html`<li key=${won.length - i}><${Face} who=${room.who(id)} size="32" />${room.who(id).name}</li>`)}</ol>
-        ${isHost && !spinning && html`<${Button} kind="small plain" onClick=${() => room.act('clear')}>Start over<//>`}</div>`}
-    </div></div>`;
+      ${won.length > 0 && html`<div class="panel"><h3>Winners so far</h3><ol class="winners" reversed start=${won.length}>${won.slice(0, 20).map((id, i) => html`<li key=${won.length - i}><${Face} who=${room.who(id)} size="32" />${room.who(id).name}</li>`)}</ol></div>`}
+    </div></div>
+    ${isHost && !spinning && won.length > 0 && html`<${StartOver} sure="Delete the list of winners?" onClick=${() => room.act('clear')} />`}`;
 }

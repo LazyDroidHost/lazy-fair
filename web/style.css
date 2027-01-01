@@ -254,7 +254,31 @@ dialog .center { justify-self: center; }
 .pickers { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .picker { border: 4px solid transparent; background: #f3ecfa; border-radius: 20px; padding: 8px 12px; font-weight: 800; display: grid; justify-items: center; min-width: 96px; max-width: 150px; overflow-wrap: anywhere; }
 .picker[aria-pressed="true"] { border-color: var(--pop); background: #fff; }
-.arena { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; background: var(--paper); border-radius: 36px; padding: 16px clamp(8px, 3vw, 40px) 20px; box-shadow: 0 7px 0 rgba(51, 24, 74, .16); }
+.arena { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; background: var(--paper); border-radius: 36px; padding: 16px clamp(8px, 3vw, 40px) 20px; box-shadow: 0 7px 0 rgba(51, 24, 74, .16); transition: grid-template-columns .6s cubic-bezier(.3, 1.4, .6, 1); }
+.hand { height: 140px; display: grid; place-items: center; }
+/* The winner of a round gets the stage, and the other one a small corner of it. */
+.arena.w0, .arena.w1 { --from: 32%; overflow: hidden; overflow: clip; grid-template-columns: minmax(0, 2.2fr) auto minmax(0, 1fr); background: radial-gradient(circle at var(--from) 55%, #ffe9a3, #fff6d6 34%, var(--paper) 62%); }
+.arena.w1 { --from: 68%; grid-template-columns: minmax(0, 1fr) auto minmax(0, 2.2fr); }
+.arena.w0.final { grid-template-columns: minmax(0, 2.8fr) auto minmax(0, 1fr); }
+.arena.w1.final { grid-template-columns: minmax(0, 1fr) auto minmax(0, 2.8fr); }
+.face { position: relative; display: grid; justify-items: center; align-content: center; width: 100%; }
+.face img { position: relative; }
+.face > img:last-child { width: var(--face, 110px); transition: width .6s cubic-bezier(.3, 1.6, .6, 1), transform .6s; }
+.won { --face: min(100%, 200px); z-index: 1; }
+.final .won { --face: min(100%, 220px); }
+.lost { --face: 64px; }
+.won .face::before { content: ""; position: absolute; left: 50%; top: 50%; width: 560px; height: 560px; margin: -280px; background: repeating-conic-gradient(rgba(255, 190, 30, .5) 0 12deg, transparent 0 24deg); -webkit-mask: radial-gradient(#000 20%, transparent 68%); mask: radial-gradient(#000 20%, transparent 68%); animation: turn 24s linear infinite, rise .5s; }
+.won .hand, .won b, .won .stars { position: relative; z-index: 1; } /* In front of the rays. */
+.w0 .hand, .w1 .hand { height: 96px; }
+.won .hand img { width: 88px; }
+.fighter.won b { font-size: clamp(1.5rem, 6vw, 2.5rem); color: var(--deep); }
+.final .fighter.won b { font-size: clamp(1.7rem, 7vw, 3.1rem); }
+.fighter.lost b { font-size: clamp(.84rem, 2.6vw, 1.15rem); }
+.lost .hand img { width: 64px; }
+.face .crown { width: 30%; max-width: 72px; margin-bottom: -5%; z-index: 1; transform: rotate(6deg); animation: plop .6s .5s cubic-bezier(.3, 1.9, .6, 1) backwards; }
+.stars .fresh { animation: fresh .9s .5s cubic-bezier(.3, 1.6, .6, 1) backwards; }
+@keyframes fresh { from { transform: scale(4) rotate(-180deg); opacity: 0; } }
+.verdict h2.big { font-size: clamp(1.7rem, 6vw, 2.8rem); }
 .fighter { display: grid; justify-items: center; gap: 4px; text-align: center; transition: transform .3s; min-width: 0; }
 .fighter b { font: 400 clamp(1.1rem, 4vw, 1.6rem)/1.2 var(--head); overflow-wrap: anywhere; }
 @supports (grid-template-rows: subgrid) { /* So that the stars are side by side, also if only one name needs two lines. */
@@ -262,24 +286,25 @@ dialog .center { justify-self: center; }
   .fighter { grid-row: span 4; grid-template-rows: subgrid; }
   .versus { grid-row: span 4; }
 }
-.hand { height: 140px; display: grid; place-items: center; }
 .f1 .hand img { scale: -1 1; }
 .ready { background: var(--gold); border-radius: 99px; padding: 6px 18px; font-family: var(--head); font-size: 1.3rem; }
 .shaking { animation: shaking .48s ease-in-out infinite; }
 @keyframes shaking { 50% { transform: translateY(-34px) rotate(-16deg); } }
-.won > img { animation: jump .5s ease-out 4; }
+.won .face > img:last-child { animation: jump .5s ease-out 4; }
 @keyframes jump { 50% { transform: translateY(-28px) scale(1.12); } }
-.lost > img { transform: rotate(-80deg) translate(-10px, 10px); filter: grayscale(.6); transition: transform .6s; }
-.f1.lost > img { transform: rotate(80deg) translate(10px, 10px); }
+.lost .face > img { transform: rotate(-80deg); filter: grayscale(.6); }
+.f1.lost .face > img { transform: rotate(80deg); }
 .lost .hand { opacity: .55; }
 .stars { display: flex; justify-content: center; width: 100%; }
 .stars img { flex: 0 1 30px; width: 30px; height: 30px; min-width: 0; object-fit: contain; } /* With an automatic height, Safari makes them 0 pixels high. */
 .stars .missing { filter: grayscale(1) opacity(.3); }
 .versus { font: 400 clamp(1.8rem, 7vw, 3.4rem) var(--head); color: var(--pop); transform: rotate(-8deg); min-width: 56px; text-align: center; }
+.versus:empty { min-width: 0; }
 .weapons { display: flex; justify-content: center; gap: clamp(8px, 3vw, 22px); }
 .weapon { border: 0; background: var(--paper); border-radius: 28px; padding: 14px; flex: 0 1 180px; min-width: 0; font: 400 clamp(1rem, 4vw, 1.4rem) var(--head); text-transform: capitalize; display: grid; justify-items: center; gap: 6px; box-shadow: 0 8px 0 rgba(51, 24, 74, .2); transition: transform .18s cubic-bezier(.3, 1.8, .6, 1); }
 @media (hover: hover) { .weapon:hover { transform: translateY(-8px) rotate(-3deg); } }
-.weapon:active { transform: translateY(5px); }
+.weapon:active:not(:disabled) { transform: translateY(5px); }
+.weapon:disabled { opacity: .5; }
 
 /* Lists with places */
 .ranking { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; text-align: left; }
@@ -306,6 +331,8 @@ dialog .center { justify-self: center; }
 .buzzing { display: grid; justify-items: center; gap: 30px; text-align: center; }
 .buzzer { --size: clamp(200px, min(76vw, 48vh), 380px); width: var(--size); height: var(--size); border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #b8adc6, #8a7a9e 70%); color: #fff; font: 400 calc(var(--size) * .16) var(--head); box-shadow: 0 30px 0 #5f5074, 0 30px 0 14px #fffdf8, 0 42px 0 14px rgba(51, 24, 74, .25); transition: transform .07s, box-shadow .07s; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; margin-bottom: 34px; text-shadow: 0 4px 0 rgba(51, 24, 74, .35); }
 .buzzer.live { background: radial-gradient(circle at 50% 30%, #ff7d78, #e0263b 70%); box-shadow: 0 30px 0 #93132a, 0 30px 0 14px #fffdf8, 0 42px 0 14px rgba(51, 24, 74, .25); animation: throb .7s ease-in-out infinite; }
+.buzzer.counting { font-size: calc(var(--size) * .42); background: radial-gradient(circle at 50% 30%, #ffb066, #e2681c 75%); box-shadow: 0 30px 0 #93400c, 0 30px 0 14px #fffdf8, 0 42px 0 14px rgba(51, 24, 74, .25); }
+.buzzer.counting span { display: block; animation: plop .4s cubic-bezier(.3, 1.9, .6, 1); }
 .buzzer.down { background: radial-gradient(circle at 50% 30%, #ffdc70, #f0a912 75%); transform: translateY(24px); box-shadow: 0 6px 0 #a86f00, 0 6px 0 14px #fffdf8, 0 18px 0 14px rgba(51, 24, 74, .25); }
 @keyframes throb { 50% { filter: brightness(1.14); scale: 1.025; } }
 .lamp .dim { filter: grayscale(1) opacity(.5); }
@@ -380,6 +407,7 @@ select { -webkit-appearance: none; appearance: none; padding-right: 40px; backgr
 .together { display: inline-flex; gap: 8px; }
 .progress { text-align: center; font-weight: 900; justify-self: center; background: rgba(255, 253, 248, .85); border-radius: 99px; padding: 3px 16px; }
 .three { justify-self: center; font: 400 clamp(6rem, 30vw, 11rem)/1 var(--head); text-align: center; color: #fff; text-shadow: 0 9px 0 var(--ink); animation: plop .5s cubic-bezier(.3, 1.9, .6, 1); }
+.panel .three { font-size: 7rem; color: var(--pop); text-shadow: 0 6px 0 var(--deep); }
 .timer { position: relative; height: 40px; background: rgba(255, 253, 248, .65); border-radius: 99px; overflow: hidden; }
 .timer div { position: absolute; inset: 0; background: var(--gold); transform-origin: left; transition: transform .1s linear; }
 .timer .hurry { background: #ff8a80; }
@@ -474,10 +502,16 @@ select { -webkit-appearance: none; appearance: none; padding-right: 40px; backgr
   .hand { height: 108px; }
   .hand img { width: 84px; }
   .ready { font-size: 1.1rem; padding: 5px 14px; }
-  .fighter > img { width: 80px; }
+  .fighter { --face: 80px; }
+  .won { --face: min(100%, 170px); }
+  .final .won { --face: min(100%, 200px); }
+  .lost { --face: 52px; }
+  .lost .hand img { width: 52px; }
+  .fighter.lost b { font-size: .74rem; }
+  .arena.w0.final { grid-template-columns: minmax(0, 2fr) auto minmax(0, 1fr); }
+  .arena.w1.final { grid-template-columns: minmax(0, 1fr) auto minmax(0, 2fr); }
   .fighter b { font-size: 1.05rem; align-self: center; }
   .versus { min-width: 44px; font-size: 1.7rem; }
-  .lost > img, .f1.lost > img { scale: .86; }
   .weapon { padding: 12px 6px; border-radius: 24px; }
   .weapon img { width: 74px; }
 
@@ -540,8 +574,14 @@ select { -webkit-appearance: none; appearance: none; padding-right: 40px; backgr
   .hand { height: 58px; }
   .hand img { width: 52px; }
   .ready { font-size: 1.05rem; }
-  .fighter > img { width: 48px; }
-  .lost > img, .f1.lost > img { scale: .8; }
+  .fighter { --face: 48px; }
+  .won, .final .won { --face: 92px; }
+  .fighter.won b, .final .fighter.won b { font-size: 1.3rem; }
+  .lost { --face: 40px; }
+  .lost .hand img { width: 40px; }
+  .w0 .hand, .w1 .hand { height: 50px; }
+  .won .hand img { width: 48px; }
+  .face .crown { width: 36px; }
   .fighter b { font-size: 1.05rem; }
   .stars img { flex-basis: 20px; height: 20px; }
   .weapon { display: flex; align-items: center; justify-content: center; padding: 6px 12px; }

@@ -171,6 +171,18 @@ export const Choice = ({ label, value, options, onChange }) => html`<div class="
   ${options.map(([key, text]) => html`<button type="button" role="radio" aria-checked=${key === value} onClick=${() => { sound.pop(); onChange(key); }}>${text}</button>`)}
 </div>`;
 
+// Countdown is a bar that gets shorter until the time is over.
+export function Countdown({ view }) {
+  const now = useClock(view.endsAt);
+  const all = view.endsAt - view.openAt, left = Math.min(all, Math.max(0, view.endsAt - now));
+  const last = Math.ceil(left / 1000);
+  useDo(last, () => { if (last <= 5 && last > 0) sound.tick(); });
+  return html`<div class="timer" role="timer"><div style=${{ transform: `scaleX(${left / all})` }} class=${last <= Math.min(5, all / 2000) ? 'hurry' : ''}></div><b>${last}</b></div>`;
+}
+
+// StartOver is at the end of each booth, for the host. With a question, it asks that first.
+export const StartOver = ({ sure, onClick, kind = 'small plain' }) => html`<div class="row middle"><${Button} kind=${kind} onClick=${() => { if (!sure || confirm(sure)) { sound.pop(); onClick(); } }}>Start over<//></div>`;
+
 export const Waiting = ({ of = 'i/hourglass-not-done', title, children }) => html`<div class="waiting">
   <${Pic} of=${of} size="150" class="bob" /><h2>${title}</h2>${children && html`<p>${children}</p>`}</div>`;
 

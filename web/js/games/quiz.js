@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, useDo, useClock, clock, sound, store, many, nth, shake, confetti, Pic, Face, Button, Dialog, Waiting, medal } from '../lib.js';
+import { html, useState, useEffect, useRef, useDo, useClock, sound, store, many, nth, shake, confetti, Pic, Face, Button, Countdown, StartOver, Dialog, Waiting, medal } from '../lib.js';
 
 // Each choice has a fruit, so nobody has to rely on the color.
 const FRUITS = [['i/strawberry', 'red'], ['i/blueberries', 'blue'], ['i/lemon', 'yellow'], ['i/kiwi-fruit', 'green']];
@@ -102,14 +102,6 @@ function Scores({ room, top = 5 }) {
     <span class="time"><b class="value">${r.score.toLocaleString('en-US')}</b>${r.plus > 0 && html`<small class="plus">+${r.plus}</small>`}</span></li>`)}</ol>`;
 }
 
-function Countdown({ view }) {
-  const now = useClock(view.endsAt);
-  const left = Math.max(0, view.endsAt - now), all = view.endsAt - view.openAt;
-  const last = Math.ceil(left / 1000);
-  useDo(last, () => { if (last <= 5 && last > 0) sound.tick(); });
-  return html`<div class="timer" role="timer"><div style=${{ transform: `scaleX(${left / all})` }} class=${last <= 5 ? 'hurry' : ''}></div><b>${last}</b></div>`;
-}
-
 export function Quiz({ room }) {
   const { view, me, isHost } = room;
   const now = useClock(view.phase === 'ask' ? view.openAt : 0);
@@ -129,7 +121,7 @@ export function Quiz({ room }) {
     return html`<div class="podium">${podium.map((i) => html`<div class=${'step p' + i} key=${i}><${Face} who=${room.who(view.ranking[i].id)} size=${i ? 84 : 116} class="bob" /><b>${room.who(view.ranking[i].id).name}</b><div class="block">${medal(i)}<span>${view.ranking[i].score.toLocaleString('en-US')}</span></div></div>`)}</div>
       ${mine >= 0 && html`<p class="lead center">${mine === 0 ? 'You won! Take a bow.' : `You came ${nth(mine + 1)}.`}</p>`}
       ${view.ranking.length > 3 && html`<section class="panel"><${Scores} room=${room} top=${isHost ? 500 : 10} /></section>`}
-      ${isHost && html`<div class="row middle"><${Button} kind="big" onClick=${() => room.act('stop')}>Back to the questions<//></div>`}`;
+      ${isHost && html`<${StartOver} kind="big" onClick=${() => room.act('stop')} />`}`;
   }
 
   const shown = view.phase === 'show';
@@ -147,7 +139,7 @@ export function Quiz({ room }) {
       ${!reading && !shown && (isHost ? html`<h2>${many(view.answered, 'answer')}</h2>` : view.mine !== undefined && html`<h2>Locked in! Now act natural.</h2>`)}
       ${shown && !isHost && html`<h2>${view.points > 0 ? `Right! +${view.points}` : view.mine === undefined ? 'Too slow!' : 'Nope!'}</h2>`}
     </div>
-    ${isHost && html`<div class="row middle">${shown ? html`<${Button} kind="big" onClick=${() => room.act('next', { round: view.round })}>${view.at + 1 < view.total ? 'Next question' : 'And the winner is…'}<//>` : html`<${Button} kind="small plain" onClick=${() => room.act('skip', { round: view.round })}>Show the answer now<//>`}
-      <${Button} kind="small plain" onClick=${() => { if (confirm('End this quiz? The points are gone.')) room.act('stop'); }}>End the quiz<//></div>`}
-    ${shown && html`<section class="panel"><${Scores} room=${room} /></section>`}`;
+    ${isHost && html`<div class="row middle">${shown ? html`<${Button} kind="big" onClick=${() => room.act('next', { round: view.round })}>${view.at + 1 < view.total ? 'Next question' : 'And the winner is…'}<//>` : html`<${Button} kind="small plain" onClick=${() => room.act('skip', { round: view.round })}>Show the answer now<//>`}</div>`}
+    ${shown && html`<section class="panel"><${Scores} room=${room} /></section>`}
+    ${isHost && html`<${StartOver} sure="Go back to the questions? All points are gone." onClick=${() => room.act('stop')} />`}`;
 }

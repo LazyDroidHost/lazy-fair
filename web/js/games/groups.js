@@ -1,4 +1,4 @@
-import { html, useState, useDo, sound, many, confetti, Pic, Face, Button, Stepper, Choice, Waiting } from '../lib.js';
+import { html, useState, useDo, sound, many, confetti, Pic, Face, Button, Stepper, StartOver, Choice, Waiting } from '../lib.js';
 
 function plan(people, size, fewer) {
   const n = fewer ? Math.max(Math.floor(people / size), 1) : Math.ceil(people / size);
@@ -28,5 +28,6 @@ export function Groups({ room }) {
     ${!isHost && groups.length > 0 && !mine && html`<p class="lead center">You're not in a group this time.</p>`}
     <div class="groups" key=${view.round}>${groups.map((g, i) => html`<section class=${'group' + (g === mine ? ' mine' : '')} style=${{ animationDelay: Math.min(i * 0.12, 2) + 's' }}>
       <${Pic} of=${'t/' + g.picture} size="96" class="mascot" /><h2>${g.name}</h2>
-      <ul>${g.ids.map((id) => html`<li key=${id} class=${id === me ? 'me' : ''}><${Face} who=${room.who(id)} size="44" />${room.who(id).name}</li>`)}</ul></section>`)}</div>`;
+      <ul>${g.ids.map((id) => html`<li key=${id} class=${id === me ? 'me' : ''}><${Face} who=${room.who(id)} size="44" />${room.who(id).name}</li>`)}</ul></section>`)}</div>
+    ${isHost && groups.length > 0 && html`<${StartOver} onClick=${() => room.act('clear')} />`}`;
 }

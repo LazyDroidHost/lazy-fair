@@ -96,8 +96,12 @@ func TestRps(t *testing.T) {
 	if p.try(1, Action{Do: "start", IDs: []string{p.id(0), p.id(1)}, N: 2}) == nil {
 		t.Error("a guest can start a fight")
 	}
-	p.do(0, Action{Do: "start", IDs: []string{p.id(1), p.id(2)}, N: 2})
+	p.do(0, Action{Do: "start", IDs: []string{p.id(1), p.id(2)}, N: 2, Seconds: 9})
+	want(t, "seconds to choose", g.Seconds, 5)
+	p.do(1, Action{Do: "pick", Text: "rock", Round: g.Round})
+	want(t, "choice before the time starts", g.Picks[0], "")
 	pick := func(a, b string) {
+		p.at = g.OpenAt
 		p.do(1, Action{Do: "pick", Text: a, Round: g.Round})
 		p.do(3, Action{Do: "pick", Text: "rock", Round: g.Round}) // Only watches.
 		want(t, "phase after one pick", g.Phase, "pick")
@@ -124,6 +128,29 @@ func TestRps(t *testing.T) {
 	want(t, "wins", g.Wins, [2]int{1, 2})
 	p.do(2, Action{Do: "rematch", Round: g.Round})
 	want(t, "phase", g.Phase, "pick")
+	p.do(0, Action{Do: "stop"})
+	want(t, "fighters after starting over", g.Fighters, [2]string{p.id(1), p.id(2)})
+	want(t, "wins after starting over", g.Wins, [2]int{0, 0})
+	want(t, "seconds after starting over", g.Seconds, 5)
+
+	// Who is too slow loses, and if both are, nobody wins.
+	p.do(0, Action{Do: "start", IDs: []string{p.id(1), p.id(2)}, N: 2})
+	want(t, "seconds to choose if nobody says", g.EndsAt-g.OpenAt, 3000)
+	late := func() {
+		p.room.mu.Lock()
+		p.at = g.next()
+		p.room.mu.Unlock()
+		p.room.wake()
+	}
+	late()
+	want(t, "phase when nobody chooses", g.Phase, "show")
+	want(t, "wins when nobody chooses", g.Wins, [2]int{0, 0})
+	p.do(0, Action{Do: "next", Round: g.Round})
+	p.at = g.EndsAt + 100
+	p.do(1, Action{Do: "pick", Text: "rock", Round: g.Round})                    // Too late.
+	p.do(2, Action{Do: "pick", Text: "rock", Round: g.Round, at: g.EndsAt - 10}) // Was on its way.
+	late()
+	want(t, "wins when one is too slow", g.Wins, [2]int{0, 1})
 	p.do(0, Action{Do: "kick", ID: p.id(1)})
 	want(t, "phase without a fighter", g.Phase, "setup")
 }
@@ -134,7 +161,11 @@ func TestBuzzer(t *testing.T) {
 	p.do(1, Action{Do: "buzz", Round: 0})
 	want(t, "buzzes before it opens", len(g.Buzzes), 0)
 	p.do(0, Action{Do: "open", Round: 0})
-	p.at += 1000
+	want(t, "countdown", g.OpenAt-p.at, 3000)
+	p.at += 2900
+	p.do(1, Action{Do: "buzz", Round: 1})
+	want(t, "buzzes during the countdown", len(g.Buzzes), 0)
+	p.at += 1100
 	p.do(2, Action{Do: "buzz", Round: 1, at: p.at - 10})
 	p.do(3, Action{Do: "buzz", Round: 1, at: p.at - 200}) // Arrived later, but was faster: it has a slow connection.
 	p.do(2, Action{Do: "buzz", Round: 1})
@@ -165,6 +196,16 @@ func TestBuzzer(t *testing.T) {
 	want(t, "earlier rounds", len(g.Past[0].Buzzes), 2)
 	p.do(0, Action{Do: "kick", ID: p.id(3)})
 	want(t, "earlier buzzes of somebody who left", len(g.Past[0].Buzzes), 1)
+	p.do(0, Action{Do: "wait", N: 1})
+	p.do(0, Action{Do: "clear"})
+	want(t, "round after starting over", p.view(0)["number"], any(0.0))
+	p.do(0, Action{Do: "open", Round: g.Round})
+	want(t, "first round after starting over", p.view(0)["number"], any(1.0))
+	want(t, "the countdown that was chosen", g.OpenAt-p.at, 1000)
+	p.at = g.OpenAt
+	p.do(1, Action{Do: "buzz", Round: 1}) // Was for the first round before.
+	want(t, "buzzes", len(g.Buzzes), 0)
+	want(t, "points for a right answer", g.Points, 5)
 }
 
 func TestWheel(t *testing.T) {
@@ -449,7 +490,7 @@ func TestOnlyTheHost(t *testing.T) {
 	for _, game := range []string{"rps", "buzzer", "wheel", "groups", "order", "closest", "quiz", "santa"} {
 		p.do(0, Action{Do: "goto", Game: game})
 		before := p.sees(0)
-		actions := []string{"start", "open", "close", "mark", "points", "clear", "spin", "once", "shuffle", "reveal", "new", "save", "skip", "next", "stop", "note", "draw", "undo", "rematch", "nonsense"}
+		actions := []string{"start", "open", "close", "mark", "points", "clear", "wait", "spin", "once", "shuffle", "reveal", "new", "save", "skip", "next", "stop", "note", "draw", "undo", "rematch", "nonsense"}
 		for _, do := range actions {
 			p.try(1, Action{Do: do, N: 3, Value: "5", Text: "x", IDs: []string{p.id(0), p.id(1)}})
 		}

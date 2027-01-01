@@ -70,6 +70,7 @@ type Action struct {
 	Text      string
 	Value     string
 	N         int
+	Seconds   int
 	Round     int // The round that the person saw, so a late tap never counts for the next one.
 	On        bool
 	Questions []Question
@@ -91,12 +92,12 @@ func (r *Room) game(name string) Game {
 	switch name {
 	case "rps":
 		if r.Rps == nil {
-			r.Rps = &Rps{Phase: "setup", Target: 2}
+			r.Rps = &Rps{Phase: "setup", Target: 2, Seconds: 3}
 		}
 		return r.Rps
 	case "buzzer":
 		if r.Buzzer == nil {
-			r.Buzzer = &Buzzer{Phase: "wait", Points: 1, Scores: map[string]int{}}
+			r.Buzzer = &Buzzer{Phase: "wait", Points: 1, Wait: 3, Scores: map[string]int{}}
 		}
 		return r.Buzzer
 	case "wheel":

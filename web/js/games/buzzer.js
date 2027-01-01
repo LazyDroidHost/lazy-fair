@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useDo, sound, shake, nth, seconds, clock, confetti, Pic, Face, Button, Stepper, medal } from '../lib.js';
+import { html, useState, useEffect, useDo, useClock, sound, shake, nth, seconds, confetti, Pic, Face, Button, Stepper, StartOver, medal } from '../lib.js';
 
 function Ranking({ room, buzzes, judge }) {
   const first = buzzes[0]?.ms;
@@ -16,7 +16,10 @@ export function Buzzer({ room }) {
   const buzzes = view.buzzes || [];
   const mine = buzzes.findIndex((b) => b.id === me);
   const [pressed, setPressed] = useState(-1); // The round that I have pressed in. It shows at once, before the server knows.
-  const open = view.phase === 'open';
+  const now = useClock(view.phase === 'open' ? view.openAt : 0, 50);
+  const count = view.phase === 'open' ? Math.max(0, Math.ceil((view.openAt - now) / 1000)) : 0; // Seconds until the buzzers open.
+  const open = view.phase === 'open' && !count;
+  useDo(count, () => { if (count) sound.knock(); });
   useDo(open ? view.round : 0, () => { if (open) { sound.go(); shake([40, 40, 40]); } });
   useDo(buzzes.length, () => { if (isHost && buzzes.length) sound.buzz(); });
   useDo(buzzes[mine]?.mark, () => { if (buzzes[mine]?.mark === 1) confetti(); else if (buzzes[mine]?.mark === -1) sound.sad(); });
@@ -39,20 +42,21 @@ export function Buzzer({ room }) {
   if (!isHost) {
     const down = mine >= 0 || pressed === view.round;
     return html`<div class="buzzing">
-      <button type="button" class=${`buzzer ${open && !down ? 'live' : ''} ${down ? 'down' : ''}`} disabled=${!open && !down} onPointerDown=${buzz} onContextMenu=${(e) => e.preventDefault()}><span>${down ? 'Buzzed!' : open ? 'Buzz!' : view.phase === 'closed' ? 'Closed' : 'Wait…'}</span></button>
-      <h2 aria-live="polite">${mine >= 0 ? html`You're ${nth(mine + 1)}, after ${seconds(buzzes[mine].ms)}` : open ? 'Hit it when you know it!' : view.phase === 'closed' ? 'Too late for this round.' : 'Keep your thumb warm.'}</h2>
+      <button type="button" class=${`buzzer ${open && !down ? 'live' : ''} ${down ? 'down' : ''} ${count ? 'counting' : ''}`} disabled=${!open && !down} onPointerDown=${buzz} onContextMenu=${(e) => e.preventDefault()}><span key=${count}>${count ? count : down ? 'Buzzed!' : open ? 'Buzz!' : view.phase === 'closed' ? 'Closed' : 'Wait…'}</span></button>
+      <h2 aria-live="polite">${mine >= 0 ? html`You're ${nth(mine + 1)}, after ${seconds(buzzes[mine].ms)}` : count ? 'Get ready…' : open ? 'Hit it when you know it!' : view.phase === 'closed' ? 'Too late for this round.' : 'Keep your thumb warm.'}</h2>
     </div>
-    ${buzzes.length > 0 && html`<section class="panel"><h2>Round ${view.round}</h2><${Ranking} room=${room} buzzes=${buzzes} /></section>`}${board}`;
+    ${buzzes.length > 0 && html`<section class="panel"><h2>Round ${view.number}</h2><${Ranking} room=${room} buzzes=${buzzes} /></section>`}${board}`;
   }
   return html`<section class="panel center">
-      <div class="lamp"><${Pic} of="i/police-car-light" size="130" class=${open ? 'flashing' : 'dim'} /></div>
-      <h2>${open ? `Round ${view.round}: the buzzers are open!` : view.round ? `Round ${view.round} is closed` : 'Ready for the first question?'}</h2>
-      <div class="row middle">${open ? html`<${Button} kind="big" onClick=${() => room.act('close')}>Close the buzzers<//>`
-        : html`<${Button} kind="big" onClick=${() => { sound.go(); room.act('open', { round: view.round }); }}>${view.round ? 'Next round' : 'Open the buzzers'}<//>`}</div>
+      ${count ? html`<div class="three" key=${count}>${count}</div>` : html`<div class="lamp"><${Pic} of="i/police-car-light" size="130" class=${open ? 'flashing' : 'dim'} /></div>`}
+      <h2>${count ? `Round ${view.number}: get ready…` : open ? `Round ${view.number}: the buzzers are open!` : view.number ? `Round ${view.number} is closed` : 'Ready for the first question?'}</h2>
+      <div class="row middle">${view.phase === 'open' ? html`<${Button} kind="big" onClick=${() => room.act('close')}>Close the buzzers<//>`
+        : html`<${Button} kind="big" onClick=${() => { sound.go(); room.act('open', { round: view.round }); }}>${view.number ? 'Next round' : 'Open the buzzers'}<//>`}</div>
       <div class="row middle"><span>A right answer is worth</span><${Stepper} label="Points for a right answer" value=${view.points} most=${10000} onChange=${(n) => room.act('points', { n })} /></div>
+      <div class="row middle"><span>Seconds to count down</span><${Stepper} label="Seconds to count down" value=${view.wait} most=${5} onChange=${(n) => room.act('wait', { n })} /></div>
     </section>
     ${(open || buzzes.length > 0) && html`<section class="panel"><h2>Who buzzed</h2>${buzzes.length ? html`<${Ranking} room=${room} buzzes=${buzzes} judge=${true} />` : html`<p>Nobody yet. It's so quiet…</p>`}</section>`}
     ${board}
     ${view.past?.length > 0 && html`<details class="panel"><summary>Earlier rounds</summary>${view.past.map((r) => html`<h3 key=${r.round}>Round ${r.round}</h3><${Ranking} room=${room} buzzes=${r.buzzes} />`)}</details>`}
-    ${(view.past?.length > 0 || scores.length > 0) && html`<div class="row middle"><${Button} kind="small plain" onClick=${() => { if (confirm('Delete all rounds and points?')) room.act('clear'); }}>Start over<//></div>`}`;
+    ${view.number > 0 && html`<${StartOver} sure=${(view.past?.length > 0 || buzzes.length > 0 || scores.length > 0) && 'Delete all rounds and points?'} onClick=${() => room.act('clear')} />`}`;
 }

@@ -1,11 +1,16 @@
 package main
 
-import "slices"
+import (
+	"cmp"
+	"slices"
+)
 
 // Buzzer says who buzzed first, and after them everybody else, with their times.
 type Buzzer struct {
 	Phase  string // wait, open, closed
-	Round  int
+	Round  int    // Only goes up, so a late tap never counts for another round.
+	Before int    // The rounds before the host started over. The people don't count them.
+	Wait   int    // Seconds from the tap of the host until the buzzers open. Rooms from before this existed have 0 here.
 	OpenAt int64
 	Buzzes []Buzz
 	Points int // For a right answer.
@@ -27,7 +32,7 @@ type BuzzRound struct {
 
 func (g *Buzzer) act(r *Room, m *Member, a Action) error {
 	if a.Do == "buzz" {
-		if g.Phase != "open" || a.Round != g.Round || m.Host || slices.ContainsFunc(g.Buzzes, func(b Buzz) bool { return b.ID == m.ID }) {
+		if g.Phase != "open" || now() < g.OpenAt || a.Round != g.Round || m.Host || slices.ContainsFunc(g.Buzzes, func(b Buzz) bool { return b.ID == m.ID }) {
 			return nil
 		}
 		g.Buzzes = append(g.Buzzes, Buzz{ID: m.ID, Ms: max(a.at-g.OpenAt, 0)})
@@ -44,7 +49,7 @@ func (g *Buzzer) act(r *Room, m *Member, a Action) error {
 		}
 		g.keep()
 		g.Round++
-		g.Phase, g.OpenAt = "open", now()
+		g.Phase, g.OpenAt = "open", now()+int64(cmp.Or(g.Wait, 3))*1000
 	case "close":
 		if g.Phase == "open" {
 			g.Phase = "closed"
@@ -65,8 +70,10 @@ func (g *Buzzer) act(r *Room, m *Member, a Action) error {
 		}
 	case "points":
 		g.Points = min(max(a.N, 1), 10_000)
+	case "wait":
+		g.Wait = min(max(a.N, 1), 5)
 	case "clear":
-		*g = Buzzer{Phase: "wait", Round: g.Round + 1, Points: g.Points, Scores: map[string]int{}}
+		*g = Buzzer{Phase: "wait", Round: g.Round + 1, Before: g.Round + 1, Wait: g.Wait, Points: g.Points, Scores: map[string]int{}}
 	}
 	return nil
 }
@@ -74,7 +81,7 @@ func (g *Buzzer) act(r *Room, m *Member, a Action) error {
 // keep puts the round that is over into the list of earlier ones.
 func (g *Buzzer) keep() {
 	if len(g.Buzzes) > 0 {
-		g.Past = append([]BuzzRound{{g.Round, g.Buzzes}}, g.Past...)
+		g.Past = append([]BuzzRound{{g.Round - g.Before, g.Buzzes}}, g.Past...)
 		g.Past = g.Past[:min(len(g.Past), 50)]
 	}
 	g.Buzzes = nil
@@ -85,7 +92,7 @@ func (g *Buzzer) view(r *Room, m *Member) any {
 	if !m.Host {
 		past = nil // Only the host looks back, and there can be a lot of them.
 	}
-	return map[string]any{"phase": g.Phase, "round": g.Round, "openAt": g.OpenAt, "buzzes": g.Buzzes, "points": g.Points, "scores": g.Scores, "past": past}
+	return map[string]any{"phase": g.Phase, "round": g.Round, "number": g.Round - g.Before, "wait": cmp.Or(g.Wait, 3), "openAt": g.OpenAt, "buzzes": g.Buzzes, "points": g.Points, "scores": g.Scores, "past": past}
 }
 
 func (g *Buzzer) left(r *Room, id string) {

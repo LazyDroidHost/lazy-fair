@@ -52,6 +52,15 @@ async function open(label, name, size) {
   // Each comes from an address of their own, as on the internet.
   const context = await browser.newContext({ viewport: size, deviceScaleFactor: pictures ? 2 : 1, hasTouch: size === PHONE, isMobile: phones && engine !== 'firefox', extraHTTPHeaders: { 'X-Forwarded-For': `10.0.0.${++visitors}` } });
   await context.addInitScript((me) => { if (!localStorage.getItem('fair:me')) localStorage.setItem('fair:me', JSON.stringify(me)); }, { avatar: ANIMALS[name] });
+  await context.addInitScript(() => { // hold(true) stops the time of a page and what it hears, so a picture isn't too late.
+    const Real = WebSocket, real = Date.now, heard = [];
+    let still = 0;
+    window.WebSocket = class extends Real {
+      set onmessage(what) { super.onmessage = (e) => { if (still && e.data.includes('"t":"state"')) heard.push(() => what(e)); else what(e); }; }
+    };
+    Date.now = () => still || real();
+    window.hold = (on) => { still = on ? real() : 0; if (!on) heard.splice(0).forEach((tell) => tell()); };
+  });
   const page = await context.newPage();
   page.label = `${label}-${name}`;
   page.setDefaultTimeout(15000);
@@ -96,7 +105,7 @@ function look() {
   const arena = scope.querySelector('.arena');
   if (arena) {
     const [left, right] = arena.querySelectorAll('.fighter');
-    if (Math.abs((middle(left) + middle(right)) / 2 - middle(arena)) > 1.5) wrong.push('the fighters are not even');
+    if (!arena.matches('.w0, .w1') && Math.abs((middle(left) + middle(right)) / 2 - middle(arena)) > 1.5) wrong.push('the fighters are not even');
     for (const one of [left, right]) for (const e of one.children) if (!one.matches('.lost, .won') && Math.abs(middle(e) - middle(one)) > 1.5) wrong.push(`not below each other: ${name(e)}`);
   }
   for (const e of scope.querySelectorAll('.panel.center > *, .verdict > *, .waiting > *, .buzzing > *, .row.middle')) {
@@ -105,8 +114,12 @@ function look() {
   return [...new Set(wrong)];
 }
 
+// settle ends what is still moving because the page has another size now.
+const settle = (page) => page.evaluate(() => document.getAnimations().forEach((a) => a instanceof CSSTransition && a.finish()));
+
 async function shot(page, name, whole = true) {
   const broken = await page.evaluate(() => {
+    hold(true);
     document.getElementById('confetti').replaceChildren(); // It's in front of what we want to see.
     return [...document.images].filter((i) => i.complete && !i.naturalWidth).map((i) => i.src);
   });
@@ -118,11 +131,14 @@ async function shot(page, name, whole = true) {
       await page.waitForFunction((w) => innerWidth === w || document.documentElement.clientWidth === w, width, { timeout: 2000 }).catch(() => {});
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     }
+    await settle(page);
     for (const wrong of await page.evaluate(look)) problems.push(`${name}, ${width} wide: ${wrong}`);
   }
   await page.setViewportSize(size);
+  await settle(page);
   if (pictures) await page.evaluate(() => scrollTo(0, 0));
   await page.screenshot({ path: join(shots, name + '.png'), fullPage: whole && !pictures });
+  await page.evaluate(() => hold(false));
 }
 
 async function room(label, guests, password) {
@@ -217,26 +233,38 @@ const tests = {
     await host.locator('.picker').nth(0).click();
     await host.locator('.picker').nth(1).click();
     if (phones) await host.getByRole('radio', { name: '5 rounds' }).click(); // The most stars.
+    for (const now of ['4', '5']) { await host.getByLabel('Seconds to choose').getByLabel('More').click(); await host.getByLabel('Seconds to choose').getByText(now, { exact: true }).waitFor(); }
     await shot(host, 'rps-setup');
     await btn(host, 'Fight!').click();
-    await btn(ben, 'rock').waitFor();
+    await ben.getByText('Get ready…').waitFor();
+    await ben.getByText('Your choice?').waitFor();
     await shot(ben, 'rps-phone');
+    await host.getByText('Nobody chose in time. Again!').waitFor();
+    await btn(host, 'Next round').click();
+    await btn(ben, 'rock').click();
+    await chloe.getByText('Ready!').waitFor();
+    await shot(chloe, 'rps-watch-phone');
+    await host.getByText('You were too slow!').waitFor();
+    await ben.getByText(`${ANA} was too slow!`).waitFor();
+    await wait(2200);
+    await shot(chloe, 'rps-slow-phone');
     const rounds = [['rock', 'scissors'], ['rock', 'rock'], ['paper', 'rock']];
-    if (phones) rounds.splice(1, 0, ['rock', 'paper'], ['scissors', 'paper'], ['scissors', 'paper'], ['scissors', 'paper']);
+    if (phones) rounds.splice(1, 0, ['scissors', 'paper'], ['scissors', 'paper'], ['scissors', 'paper']);
     for (const [i, [a, b]] of rounds.entries()) {
-      await btn(host, a).click();
-      await ben.getByText('Ready!').waitFor();
-      if (!i) await shot(chloe, 'rps-watch-phone');
-      await btn(ben, b).click();
+      await btn(ben, 'Next round').click();
+      await Promise.all([btn(host, a).click(), btn(ben, b).click()]);
       await host.getByText('Rock, paper, scissors…').waitFor();
       await host.getByRole('button', { name: /Next round|Rematch!/ }).waitFor();
       if (!i) { await wait(2200); await shot(host, 'rps-round'); await shot(ben, 'rps-round-phone'); }
-      if (i < rounds.length - 1) await btn(ben, 'Next round').click();
     }
     await host.getByText('You win the fight!').waitFor();
     await ben.getByText(`${ANA} wins the fight!`).waitFor();
     await wait(2500);
     await shot(host, 'rps');
+    await shot(ben, 'rps-over-phone');
+    await btn(host, 'Start over').click();
+    await btn(host, 'Fight!').click(); // The same two are still chosen.
+    await ben.getByText('Get ready…').waitFor();
   },
 
   async buzzer() {
@@ -246,6 +274,8 @@ const tests = {
     await shot(g[0], 'buzzer-wait-phone');
     await shot(host, 'buzzer-start');
     await btn(host, 'Open the buzzers').click();
+    await btn(g[0], '3').waitFor();
+    await shot(g[0], 'buzzer-count-phone');
     await btn(g[0], 'Buzz!').waitFor();
     await wait(300);
     await shot(g[0], 'buzzer-phone');
@@ -262,13 +292,24 @@ const tests = {
     await wait(600);
     await shot(host, 'buzzer');
     await shot(g[0], 'buzzer-ranking');
+    const less = host.getByLabel('Seconds to count down').getByLabel('Less');
+    await less.click();
+    await host.getByLabel('Seconds to count down').getByText('2', { exact: true }).waitFor();
     await btn(host, 'Next round').click();
+    await host.getByText('Round 2: get ready…').waitFor();
+    await shot(host, 'buzzer-count');
     await btn(g[0], 'Buzz!').waitFor();
     await host.getByText('Earlier rounds').click();
     await shot(host, 'buzzer-earlier');
     await btn(host, 'Close the buzzers').click();
     await host.getByText('Round 2 is closed').waitFor();
     await g[0].getByText('Too late for this round.').waitFor();
+    await btn(host, 'Start over').click();
+    await host.getByText('Ready for the first question?').waitFor();
+    await btn(host, 'Open the buzzers').click();
+    await host.getByText('Round 1: the buzzers are open!').waitFor();
+    await btn(g[0], 'Buzz!').dispatchEvent('pointerdown');
+    await g[0].getByText("You're 1st").waitFor();
   },
 
   async wheel() {
@@ -295,6 +336,9 @@ const tests = {
     await shot(g[0], 'wheel-phone');
     await btn(host, 'Spin').click();
     await host.getByText('Round and round').waitFor();
+    await host.getByText('Round and round').waitFor({ state: 'hidden' });
+    await btn(host, 'Start over').click();
+    await g[0].getByText('6 people on the wheel').waitFor();
   },
 
   async draws() {
@@ -322,6 +366,14 @@ const tests = {
     await wait(600);
     await shot(host, 'order');
     await shot(g[0], 'order-phone');
+    await btn(host, 'Start over').click();
+    await g[0].getByText('Get your ducks in a row').waitFor();
+    await host.getByText('7 people will line up.').waitFor(); // The host still takes part.
+    await btn(host, 'All booths').click();
+    await booth(host, 'Group Mixer');
+    await btn(host, 'Start over').click();
+    await g[0].getByText('Who will you end up with?').waitFor();
+    await btn(host, 'Mix them up!').waitFor();
   },
 
   async closest() {
@@ -345,8 +397,13 @@ const tests = {
     await wait(700);
     await shot(host, 'closest');
     await shot(g[1], 'closest-ranking');
-    await btn(host, 'Another number').click();
+    await btn(host, 'Start over').click();
     await g[1].getByText('A secret number is coming').waitFor();
+    await host.getByLabel('Your secret number').fill('5');
+    await btn(host, 'Start guessing').click();
+    await g[1].getByLabel('Your guess').waitFor();
+    await btn(host, 'Start over').click();
+    await host.getByLabel('Your secret number').waitFor();
   },
 
   async quiz() {
@@ -380,7 +437,7 @@ const tests = {
     await btn(g[3], 'Eight').click();
     await g[0].getByText('Right! +').waitFor();
     await g[2].getByText('Nope!').waitFor();
-    await wait(1100);
+    await wait(2000); // The right answer hops first.
     await shot(host, 'quiz');
     await shot(g[0], 'quiz-right');
     await btn(host, 'Next question').click();
@@ -391,6 +448,8 @@ const tests = {
     await wait(1500);
     await shot(host, 'quiz-winner');
     await shot(g[1], 'quiz-winner-phone');
+    await btn(host, 'Start over').click();
+    await host.getByLabel('Question 2', { exact: true }).waitFor();
   },
 
   async santa() {
@@ -429,6 +488,8 @@ const tests = {
     const link = g[0].getByRole('link', { name: 'Open the link' });
     if (await link.getAttribute('href') !== 'https://taco-socks.example/size-42?color=salsa') problems.push('a wrong link');
     if (await link.getAttribute('rel') !== 'noopener noreferrer nofollow') problems.push('the other website could reach back');
+    await btn(host, 'Start over').click();
+    await host.getByText('3 people, 3 wish lists').waitFor(); // The wishes stay.
   },
 };
 

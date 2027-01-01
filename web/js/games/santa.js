@@ -1,4 +1,4 @@
-import { html, useState, useMemo, useDo, sound, many, confetti, calm, Pic, Face, Button, Dialog, Waiting } from '../lib.js';
+import { html, useState, useMemo, useDo, sound, many, confetti, calm, Pic, Face, Button, StartOver, Dialog, Waiting } from '../lib.js';
 
 // LinkCheck shows where a link goes before anybody goes there.
 function LinkCheck({ link, from, onClose, say }) {
@@ -75,5 +75,6 @@ export function Santa({ room }) {
     ${view.mine && html`<${MyPerson} room=${room} key=${view.draw + view.mine.id} />`}
     ${!isHost && view.drawn && !view.mine && html`<${Waiting} of="i/sleeping-face" title="You slept through the draw">Ask ${room.host.name} to draw again if you want to take part.<//>`}
     ${(inIt || view.mine) && html`<${WishList} room=${room} />`}
-    ${(inIt || view.mine) && html`<p class="small center onhill">Coming back in a few days? This browser remembers you. For another one, copy your private link from the ••• menu.</p>`}`;
+    ${(inIt || view.mine) && html`<p class="small center onhill">Coming back in a few days? This browser remembers you. For another one, copy your private link from the ••• menu.</p>`}
+    ${isHost && view.drawn && html`<${StartOver} sure="Take the draw back? Nobody has a person anymore, and some may have bought something already. Wishes and the note stay." onClick=${() => room.act('undo')} />`}`;
 }

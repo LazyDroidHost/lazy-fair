@@ -1,4 +1,4 @@
-import { html, useState, useDo, sound, many, seconds, confetti, Pic, Face, Button, Stepper, Waiting, medal } from '../lib.js';
+import { html, useState, useDo, sound, many, seconds, confetti, Pic, Face, Button, Stepper, StartOver, Waiting, medal } from '../lib.js';
 
 function Setup({ room }) {
   const [question, setQuestion] = useState('');
@@ -42,11 +42,12 @@ export function Closest({ room }) {
   const title = view.question && html`<h2 class="question">${view.question}</h2>`;
   if (view.phase === 'open') return html`${title}${isHost ? html`<section class="panel center"><${Pic} of="i/jar" size="140" class="bob" />
       <h2 aria-live="polite">${view.guessed.length} of ${many(guests, 'guest')} ${view.guessed.length === 1 ? 'has' : 'have'} guessed</h2>
-      <${Button} kind="big" busy=${!view.guessed.length} onClick=${() => room.act('reveal', { round: view.round })}>Show the number<//></section>` : html`<${Guessing} room=${room} />`}`;
+      <${Button} kind="big" busy=${!view.guessed.length} onClick=${() => room.act('reveal', { round: view.round })}>Show the number<//></section>
+      <${StartOver} sure=${view.guessed.length > 0 && 'Delete all guesses, and choose another number?'} onClick=${() => room.act('new')} />` : html`<${Guessing} room=${room} />`}`;
   const mine = ranking.findIndex((g) => g.id === me);
   return html`${title}<section class="panel center target"><p>The secret number was</p><p class="huge plop">${view.target}</p>
       ${ranking[0] && html`<h2 aria-live="polite">${ranking[0].id === me ? 'You were closest!' : `${room.who(ranking[0].id).name} ${ranking[0].off === '0' ? 'got it exactly!' : 'was closest!'}`}</h2>`}</section>
     <section class="panel"><ol class="ranking">${ranking.map((g, i) => html`<li key=${g.id} class=${(i === 0 ? 'right' : '') + (i === mine ? ' me' : '')}>${medal(i)}<${Face} who=${room.who(g.id)} size="48" /><b class="name">${room.who(g.id).name}</b>
       <span class="time"><b class="value">${g.value}</b><small>${g.off === '0' ? 'exactly right' : 'off by ' + g.off}</small><small>${ranking.some((o, j) => j !== i && o.off === g.off) ? 'after ' + seconds(g.ms) : ''}</small></span></li>`)}</ol></section>
-    ${isHost && html`<div class="row middle"><${Button} kind="big" onClick=${() => room.act('new')}>Another number<//></div>`}`;
+    ${isHost && html`<${StartOver} kind="big" onClick=${() => room.act('new')} />`}`;
 }

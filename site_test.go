@@ -123,8 +123,10 @@ func TestEvening(t *testing.T) {
 		return len(m.People) == 2 && m.People[1].On && m.People[1].Avatar == "fox" && m.People[1].Name == "Ben"
 	})
 	host.send(map[string]any{"t": "act", "do": "goto", "game": "buzzer"})
+	host.send(map[string]any{"t": "act", "do": "wait", "game": "buzzer", "n": 1})
 	host.send(map[string]any{"t": "act", "do": "open", "game": "buzzer"})
 	ben.until("open buzzers", func(m message) bool { return m.View["phase"] == "open" })
+	time.Sleep(1050 * time.Millisecond) // The countdown.
 	ben.send(map[string]any{"t": "act", "do": "buzz", "game": "buzzer", "round": 1})
 	host.until("a buzz", func(m message) bool { b, _ := m.View["buzzes"].([]any); return len(b) == 1 })
 	ben.send(map[string]any{"t": "act", "do": "kick", "id": "x"})

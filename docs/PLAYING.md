@@ -23,6 +23,8 @@ stays hidden there.
 ### Good to know for hosts
 
 - **‹ All booths** takes everybody back to the lobby. Each game goes on later where you left it.
+- **Start over** at the end of a booth clears what happened there, such as rounds, points and winners. Your settings stay, and so does who takes part.
+  In Instant Santa it takes the draw back, and keeps all wishes.
 - **Tap somebody on the hill** to leave them out of draws, or to remove them from the room.
 - **Tap yourself** to take part in draws: the wheel, groups, the line and Instant Santa. In rock, paper, scissors you can always fight.
 - **The ticket at the top** brings the QR code back, for latecomers.
@@ -44,7 +46,7 @@ play as you, or be the host.
 
 For trivia nights and quiz shows where you read the questions aloud.
 
-1. Tap **Open the buzzers**. All buttons turn red at the same moment.
+1. Tap **Open the buzzers**. After a countdown, all buttons turn red at the same moment.
 2. Whoever knows it hits the button. A space bar works too.
 3. You see **who buzzed, in order, with the times**. Tap ✅ or ❌. A right answer gets the points and closes the round. After a wrong one, the others can
    still buzz.
@@ -52,7 +54,7 @@ For trivia nights and quiz shows where you read the questions aloud.
 
 <img src="images/buzzer.webp" alt="The buzzer page of the host, with a round that is closed and the first two who buzzed." width="720">
 
-- You choose what a right answer is worth, also for each round anew.
+- You choose what a right answer is worth, and how long the countdown is: 1 to 5 seconds, or 3 if you don't change it. Both also for each round anew.
 - **Tapped the wrong mark?** Tap it again to take it back, with its points.
 - **How fair is it?** LazyFair measures how long messages take to each phone, and takes that off the time, up to 0.3 seconds. So mobile data doesn't
   lose against Wi-Fi. A few thousandths of a second are still luck.
@@ -131,7 +133,9 @@ Puts everybody into a random line, one by one. Each phone says which place it go
 
 Choose two fighters, or let chance do it. You can be one of them, so it also works for just two people. Then choose who wins: the first with 1, 2, 3 or 5 rounds.
 
-Nobody sees what the other one chose until both have. Everybody else in the room watches.
+Also choose **how long they have in each round**: 1 to 5 seconds, or 3 if you don't change it. Whoever is too slow loses the round. If both are, nobody wins it.
+
+Nobody sees what the other one chose until the round is over. Everybody else in the room watches.
 
 <img src="images/rps.webp" alt="Paper against rock. Ana wins the fight." width="720">
 

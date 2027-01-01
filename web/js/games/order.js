@@ -1,4 +1,4 @@
-import { html, useEffect, useShow, useDo, sound, nth, many, confetti, Pic, Face, Button, Waiting } from '../lib.js';
+import { html, useEffect, useShow, useDo, sound, nth, many, confetti, Pic, Face, Button, StartOver, Waiting } from '../lib.js';
 
 export function Order({ room }) {
   const { view, me, isHost } = room;
@@ -19,5 +19,6 @@ export function Order({ room }) {
     ${!isHost && !ids.length && html`<${Waiting} of="i/duck" title="Get your ducks in a row">${room.host.name} is about to shuffle everybody into a line.<//>`}
     ${ids.length > 0 && html`<p class="lead center" aria-live="polite">${walking ? 'Here they come…' : mine === 0 ? "You go first!" : mine > 0 ? html`You're <b>${nth(mine + 1)}</b>, right after ${room.who(ids[mine - 1]).name}.` : isHost ? html`<b>${room.who(ids[0]).name}</b> goes first!` : "You're not in the line this time."}</p>`}
     <ol class="queue" key=${view.round}>${ids.map((id, i) => html`<li key=${id} class=${(walking ? 'walking' : '') + (id === me ? ' me' : '') + (i === 0 ? ' first' : '')} style=${{ animationDelay: i * gap + 'ms' }}>
-      <b class="flag">${i + 1}</b><${Face} who=${room.who(id)} size=${i === 0 ? 84 : 60} /><span>${room.who(id).name}</span></li>`)}</ol>`;
+      <b class="flag">${i + 1}</b><${Face} who=${room.who(id)} size=${i === 0 ? 84 : 60} /><span>${room.who(id).name}</span></li>`)}</ol>
+    ${isHost && ids.length > 0 && !walking && html`<${StartOver} onClick=${() => room.act('clear')} />`}`;
 }
