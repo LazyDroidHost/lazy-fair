@@ -1,0 +1,97 @@
+# Development
+
+Bug reports, fixes and new booths are welcome.
+
+## Start it
+
+You need [Go](https://go.dev). The pages have no build step: change a file, and start it again.
+
+```sh
+go run .            # http://127.0.0.1:8080, and the rooms are in ./rooms
+```
+
+To try it with real phones, use `HOST=0.0.0.0 go run .`, and open it by [your computer's address](STANDALONE.md#with-phones-in-the-same-wi-fi).
+
+## Test it
+
+```sh
+test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...
+
+cd browser-test     # needs Node.js
+npm ci && npx playwright install chromium
+npm test            # plays every game with several guests
+npm test -- quiz    # only one of them
+ENGINE=webkit npm test       # after: npx playwright install webkit
+```
+
+The browser test leaves its pictures in `browser-test/shots`. **Look at them** after a change of the pages.
+
+## What is where
+
+| File | What it does |
+| --- | --- |
+| `main.go` | Starts and stops it, and reads the settings |
+| `hub.go` | All rooms: saves them, and deletes the old ones |
+| `room.go` | One room: its members, what they may do, and what each of them gets to see |
+| `conn.go` | One open page: its WebSocket, and how far away it is |
+| `site.go` | Everything else over HTTP: the files, opening and joining, the QR code, the limits |
+| `game_*.go` | The rules of each game |
+| `web/js/app.js` | The pages around the games |
+| `web/js/lib.js`, `web/js/net.js` | What all games share, and the connection |
+| `web/js/games/*.js` | The page of each game |
+| `web/style.css` | The looks. Each booth has colors of its own at the top |
+| `deploy/`, `Dockerfile` | For [containers](CONTAINERS.md) |
+| `ldh.json` | For [LazyDroidHost](LAZYDROIDHOST.md): what to start, and what to ask |
+
+The pages use [Preact and htm](https://github.com/developit/htm), in one small file. There is no framework and no bundler.
+
+## How it works
+
+- **The server decides everything.** A page only sends what somebody has tapped. After each change, every page gets the whole state of the room, and draws it.
+- **Each member gets a state of their own.** It comes from `view` in the game. What a player must not know yet isn't in there, so nobody can find it in the
+  tools of the browser. **If you add something secret, test that it stays out**, as the tests of the other games do.
+- **Taps carry the round that they were for.** A late tap, or two taps on **Next**, can't hit the wrong round.
+- **Times** are those of the server, minus half of the way there and back, which it measures with pings. At most 0.3 seconds are taken off, so cheating doesn't pay much.
+- **A room has one lock**, and a game never has to think about two things at once.
+
+## Another game
+
+1. Write `game_yours.go` with a struct that fills in `Game` from `room.go`:
+   - `act`: somebody does something. Return an `oops` with a text if they should read why it doesn't work.
+   - `view`: what this member may see.
+   - `left`: somebody has left the room.
+   - `next` and `wake`: for games that go on by themselves, such as when the time is over. Otherwise, `next` returns 0.
+2. In `room.go`, add it to `Room`, to `game` and to `started`. Fields that start with a capital letter are saved.
+3. Write `web/js/games/yours.js`, and add it to `GAMES` in `web/js/app.js`.
+4. Give it colors at the top of `web/style.css`.
+5. Add tests to `games_test.go`, and a round to `browser-test/play.js`.
+
+**Be careful with fields that exist already.** Rooms from before an update are read with the new version.
+
+## Pictures
+
+- **Of the games:** they're from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji). Add the name to a list in `scripts/fetch-images.py`, and run
+  `uv run scripts/fetch-images.py`. For a new animal, also add it to `AVATARS` in `web/js/lib.js`.
+- **Of these guides:** `npm run pictures` in `browser-test` makes all of them new.
+
+## Build it
+
+| For | Command |
+| --- | --- |
+| Computers | `scripts/build-computers.sh v1.0.0` makes `dist/` |
+| LazyDroidHost | `ANDROID_NDK_HOME=/path/to/ndk scripts/build-android.sh v1.0.0`, and then [`ldh`](https://github.com/LazyDroidHost/ldh-cli) with `ldh pack build` |
+| Containers | `docker build -t lazy-fair .` |
+
+## Releases (maintainers)
+
+Push a tag: `v1.0.0` for a full release, or `v1.0.0-beta.1` for one that phones and `latest` skip. The [workflow](../.github/workflows/release.yml) tests it, and
+publishes the signed web app, the programs for computers with their checksums, and the container image.
+
+**Once, before the first one:**
+
+1. Make a key with `ldh new-key`, or take the one that you have. Keep a copy in a safe place: phones refuse updates with another key.
+2. Put it into the repository: `gh secret set LDH_SIGNING_KEY < the-key-file`
+
+**Once, after the first one:** look at the package on GitHub, and make it public if it isn't. Otherwise, nobody can download the image.
+
+Don't rename the files of a release: people and scripts download them by name. Don't rename the repository without need either, because signatures are made for its name.

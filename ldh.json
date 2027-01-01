@@ -1,0 +1,9 @@
+{
+  "name": "LazyFair",
+  "program": "bin/{abi}/lazy-fair",
+  "health": "/healthz",
+  "settings": [
+    { "name": "HOST_PASSWORD", "label": "Password for hosts", "help": "Only who knows it can open a room. Without one, anybody who finds the website can. Guests never need it.", "secret": true },
+    { "name": "MAX_PEOPLE", "label": "Most guests in a room", "type": "number", "default": 100 }
+  ]
+}

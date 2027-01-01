@@ -1,0 +1,9 @@
+/bin/
+/build/
+/dist/
+/rooms/
+/lazy-fair
+/ldh-app.zip*
+node_modules/
+/browser-test/shots/
+.DS_Store

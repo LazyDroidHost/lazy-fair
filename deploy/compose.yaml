@@ -1,0 +1,18 @@
+# LazyFair with Docker Compose: docker compose up -d
+services:
+  lazy-fair:
+    image: ghcr.io/lazydroidhost/lazy-fair:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      HOST_PASSWORD: ""         # With one, only who knows it can open rooms.
+      # TRUST_PROXY: forwarded  # Only behind a proxy. See docs/SETTINGS.md.
+    volumes:
+      - rooms:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  rooms:

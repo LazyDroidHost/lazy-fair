@@ -1,0 +1,97 @@
+# LazyFair on Kubernetes. Change the two hostnames and the password, then: kubectl apply -f kubernetes.yaml
+#
+# Keep it at one replica. The rooms are in the memory of the program, so a second one wouldn't know those of the first.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: lazy-fair
+stringData:
+  host-password: "change me"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: lazy-fair
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lazy-fair
+  labels: { app: lazy-fair }
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # The old one saves the rooms and ends before the new one reads them.
+  selector:
+    matchLabels: { app: lazy-fair }
+  template:
+    metadata:
+      labels: { app: lazy-fair }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: lazy-fair
+          image: ghcr.io/lazydroidhost/lazy-fair:latest # Better: a version, such as 1.0.0
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - name: HOST_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: lazy-fair, key: host-password }
+            - { name: TRUST_PROXY, value: forwarded } # The ingress says who is visiting.
+          volumeMounts:
+            - { name: rooms, mountPath: /data }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      volumes:
+        - name: rooms
+          persistentVolumeClaim: { claimName: lazy-fair }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lazy-fair
+spec:
+  selector: { app: lazy-fair }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: lazy-fair
+spec:
+  rules:
+    - host: fair.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: lazy-fair
+                port: { name: http }
+  tls:
+    - hosts: [fair.example.com]
+      secretName: lazy-fair-tls

@@ -1,0 +1,95 @@
+# Push a tag to publish a release:
+#   v1.0.0         -> full release, which LazyDroidHost installs
+#   v1.0.0-beta.1  -> pre-release, which it skips
+#
+# It has the signed web app for LazyDroidHost, the program for computers, and the container image on ghcr.io.
+# The key for the signature is in the repository secret LDH_SIGNING_KEY. See docs/DEVELOPMENT.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check that there is a signing key
+        env:
+          LDH_SIGNING_KEY: ${{ secrets.LDH_SIGNING_KEY }}
+        run: |
+          if [ -z "$LDH_SIGNING_KEY" ]; then
+            echo "::error::The secret LDH_SIGNING_KEY is not set. See docs/DEVELOPMENT.md."
+            exit 1
+          fi
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./... && go test -race ./...
+      - run: scripts/build-computers.sh "$GITHUB_REF_NAME"
+      - run: test "$(dist/lazy-fair-linux-amd64 version)" = "LazyFair $GITHUB_REF_NAME"
+      - run: scripts/build-android.sh "$GITHUB_REF_NAME"
+      - name: Get ldh
+        run: scripts/get-ldh.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: bin/ldh pack build
+      - name: Sign it
+        env:
+          LDH_SIGNING_KEY: ${{ secrets.LDH_SIGNING_KEY }}
+        run: bin/ldh sign ldh-app.zip "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME"
+      # So that anyone can check that the files were built here, from this tag.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*
+            ldh-app.zip
+      - name: Choose the tags of the image
+        id: image
+        run: |
+          name="ghcr.io/${GITHUB_REPOSITORY,,}"
+          version="${GITHUB_REF_NAME#v}"
+          tags="$name:$version"
+          case "$version" in *-*) ;; *) tags="$tags,$name:latest" ;; esac
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          push: true
+          tags: ${{ steps.image.outputs.tags }}
+          build-args: VERSION=${{ github.ref_name }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=LazyFair, a little funfair of party games
+            org.opencontainers.image.licenses=BSD-3-Clause
+            org.opencontainers.image.version=${{ github.ref_name }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--verify-tag --generate-notes --title "$GITHUB_REF_NAME")
+          case "$GITHUB_REF_NAME" in
+            *-*) flags+=(--prerelease) ;;
+          esac
+          # gh uploads the files to a draft and publishes it last, so nobody sees a release without them.
+          gh release create "$GITHUB_REF_NAME" ldh-app.zip ldh-app.zip.sig dist/* "${flags[@]}"

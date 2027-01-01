@@ -1,0 +1,307 @@
+import { html, render, useState, useEffect, useRef, useMemo, AVATARS, pick, calm, many, store, api, sound, Pic, Face, Button, Dialog, Switch, copy, FerrisWheel } from './lib.js';
+import { Line } from './net.js';
+import { Rps } from './games/rps.js';
+import { Buzzer } from './games/buzzer.js';
+import { Wheel } from './games/wheel.js';
+import { Groups } from './games/groups.js';
+import { Order } from './games/order.js';
+import { Closest } from './games/closest.js';
+import { Quiz } from './games/quiz.js';
+import { Santa } from './games/santa.js';
+
+const GAMES = {
+  rps: { name: 'Rock Paper Scissors', about: 'Two fight. Everybody else cheers.', pics: ['i/rock', 'i/page-facing-up', 'i/scissors'], play: Rps },
+  buzzer: { name: 'First to Buzz', about: 'Who was fastest? Down to the millisecond.', pics: ['i/police-car-light', 'i/bell', 'i/stopwatch'], play: Buzzer },
+  quiz: { name: 'Quiz Show', about: 'Your questions. Fast right answers score more.', pics: ['i/brain', 'i/red-question-mark', 'i/trophy'], play: Quiz },
+  closest: { name: 'Closest Guess', about: 'One secret number. Who gets nearest?', pics: ['i/jar', 'i/bullseye', 'i/thinking-face'], play: Closest },
+  wheel: { name: 'Spin the Wheel', about: 'Somebody has to win. Or to go first.', pics: ['i/slot-machine', 'i/ticket', 'i/crown'], play: Wheel },
+  groups: { name: 'Group Mixer', about: 'Teams by pure chance. Silly names included.', pics: ['t/taco', 't/pineapple', 't/doughnut'], play: Groups },
+  order: { name: 'Who Goes When', about: 'Shuffles everybody into a line.', pics: ['i/duck', 'i/shuffle-tracks-button', 'i/goat'], play: Order },
+  santa: { name: 'Secret Santa', about: 'Wish lists, one draw, and no peeking.', pics: ['i/santa-claus', 'i/wrapped-gift', 'i/christmas-tree'], play: Santa },
+};
+
+// ---- Who I am in which room.
+const rooms = {
+  all: () => store.get('rooms', {}),
+  token: (code) => rooms.all()[code]?.token,
+  keep(code, more) { store.set('rooms', { ...rooms.all(), [code]: { ...rooms.all()[code], at: Date.now(), ...more } }); },
+  forget(code) { const all = rooms.all(); delete all[code]; store.set('rooms', all); },
+};
+
+function useAddress() {
+  const read = () => {
+    const code = /^\/r\/([A-Za-z]{5})\/?$/.exec(location.pathname)?.[1].toUpperCase() || '';
+    const token = /^#me=([0-9a-f]{40})$/.exec(location.hash)?.[1];
+    if (code && token) { // From a private link. It shouldn't stay in the address, or it gets shared by accident.
+      rooms.keep(code, { token });
+      history.replaceState(null, '', location.pathname);
+    }
+    return code;
+  };
+  const [code, setCode] = useState(read);
+  useEffect(() => {
+    const changed = () => setCode(read());
+    addEventListener('popstate', changed);
+    addEventListener('hashchange', changed);
+    return () => { removeEventListener('popstate', changed); removeEventListener('hashchange', changed); };
+  }, []);
+  return [code, (next) => { history.pushState(null, '', next ? '/r/' + next : '/'); setCode(next); scrollTo(0, 0); }];
+}
+
+// ---- Before a room.
+function Booth({ id, onOpen }) {
+  const game = GAMES[id];
+  const inside = html`<span class="awning" aria-hidden="true"></span>
+    <span class="wares" aria-hidden="true">${game.pics.map((pic) => html`<${Pic} of=${pic} size="76" loading="lazy" />`)}</span>
+    <b>${game.name}</b><span class="about">${game.about}</span>`;
+  return onOpen ? html`<button type="button" class="booth" data-game=${id} onClick=${onOpen}>${inside}</button>` : html`<div class="booth" data-game=${id}>${inside}</div>`;
+}
+
+function Arrival({ title, children, action, needs = {}, taken = [], onGo, onBack }) {
+  const free = useMemo(() => { const rest = AVATARS.filter((a) => !taken.includes(a)); return rest.length > 1 ? rest : AVATARS; }, []);
+  const before = useMemo(() => store.get('me', {}), []);
+  const [name, setName] = useState(before.name || '');
+  const [avatar, setAvatar] = useState(free.includes(before.avatar) ? before.avatar : pick(free));
+  const [password, setPassword] = useState('');
+  const [hostPassword, setHostPassword] = useState('');
+  const [choosing, choose] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [wrong, setWrong] = useState('');
+  const go = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setWrong('');
+    store.set('me', { name, avatar });
+    try { await onGo({ name, avatar, password, hostPassword }); } catch (e) { setWrong(e.message); setBusy(false); }
+  };
+  return html`<form class="panel arrival" onSubmit=${go}>
+    <h1>${title}</h1>${children}
+    <div class="mirror">
+      <button type="button" class="faceBtn" aria-label="Choose another animal" onClick=${() => choose(!choosing)}><${Pic} of=${'a/' + avatar} size="132" key=${avatar} class="plop" /></button>
+      <${Button} kind="small plain" onClick=${() => { sound.hop(); setAvatar(pick(free.filter((a) => a !== avatar))); }}><${Pic} of="i/game-die" size="26" />Surprise me<//>
+    </div>
+    ${choosing && html`<div class="faces" role="group" aria-label="Animals">${AVATARS.map((a) => html`<button type="button" aria-label=${a.replaceAll('-', ' ')} aria-pressed=${a === avatar}
+      onClick=${() => { sound.pop(); setAvatar(a); choose(false); }}><${Pic} of=${'a/' + a} size="52" loading="lazy" /></button>`)}</div>`}
+    <label>Your name<input value=${name} onInput=${(e) => setName(e.target.value)} maxlength="20" required autocomplete="nickname" autofocus=${!name} /></label>
+    ${needs.password && html`<label>${needs.password}<input type=${needs.newPassword ? 'text' : 'password'} value=${password} onInput=${(e) => setPassword(e.target.value)} required=${!needs.newPassword}
+      maxlength="60" autocomplete="off" autocapitalize="none" spellcheck=${false} /></label>`}
+    ${needs.hostPassword && html`<label>Password for hosts<input type="password" value=${hostPassword} onInput=${(e) => setHostPassword(e.target.value)} required autocomplete="current-password" /></label>`}
+    ${wrong && html`<p class="wrong" role="alert">${wrong}</p>`}
+    <div class="row"><button class="btn big" disabled=${busy}>${action}</button>${onBack && html`<${Button} kind="plain" onClick=${onBack}>Back<//>`}</div>
+  </form>`;
+}
+
+function Home({ go }) {
+  const [opening, setOpening] = useState(false);
+  const [about, setAbout] = useState({});
+  const [code, setCode] = useState('');
+  const [, again] = useState(0);
+  const riders = useMemo(() => [...AVATARS].sort(() => Math.random() - 0.5).slice(0, 10).map((avatar) => ({ avatar })), []);
+  useEffect(() => { api('/api/about').then(setAbout).catch(() => {}); }, []);
+  const mine = Object.entries(rooms.all()).sort((a, b) => b[1].at - a[1].at).slice(0, 6);
+  if (opening) return html`<main class="narrow"><${Arrival} title="Open a room" action="Open it" needs=${{ password: 'Room password, if you want one', newPassword: true, hostPassword: about.hostPassword }}
+    onBack=${() => setOpening(false)} onGo=${async (me) => {
+      const { code, token } = await api('/api/rooms', me);
+      rooms.keep(code, { token, name: me.name, host: true });
+      go(code);
+    }} /></main>`;
+  return html`<main class="home">
+    <section class="hero">
+      <div class="welcome">
+        <h1 class="logo">Lazy<span>Fair</span></h1>
+        <p class="lead">A little funfair for your party, your pub quiz or your next meeting. Open a room, share the code, and let chance do the rest.</p>
+        <div class="doors">
+          <${Button} kind="big" onClick=${() => { sound.pop(); setOpening(true); }}><${Pic} of="i/circus-tent" size="44" />Open a room<//>
+          <form class="code" onSubmit=${(e) => { e.preventDefault(); if (code.length === 5) go(code); }}>
+            <label for="code">Got a code?</label>
+            <div><input id="code" value=${code} onInput=${(e) => { const next = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5); setCode(next); e.target.value = next; }}
+              placeholder="·····" size="6" autocomplete="off" autocapitalize="characters" spellcheck=${false} />
+            <button class="btn" disabled=${code.length !== 5}>Join</button></div>
+          </form>
+        </div>
+      </div>
+      <${FerrisWheel} riders=${riders} />
+    </section>
+    ${mine.length > 0 && html`<section class="panel mine"><h2>Your rooms</h2><ul>${mine.map(([c, r]) => html`<li key=${c}>
+      <button type="button" class="ticketlet" onClick=${() => go(c)}><b>${c}</b><span>${r.host ? 'You are the host' : 'as ' + (r.name || 'a guest')}</span></button>
+      <button type="button" class="close" aria-label=${`Take ${c} off this list`} onClick=${() => { if (confirm(`Take ${c} off this list? Without your private link, you can't get back to your place in it.`)) { rooms.forget(c); again((n) => n + 1); } }}>×</button></li>`)}</ul></section>`}
+    <section aria-label="The games"><div class="booths">${Object.keys(GAMES).map((id) => html`<${Booth} id=${id} />`)}</div></section>
+    <${Hill}><p class="small">Pictures: <a href="https://github.com/microsoft/fluentui-emoji" rel="noreferrer">Fluent Emoji</a> by Microsoft. <a href="/credits.txt">All credits</a></p><//>
+  </main>`;
+}
+
+function Join({ code, go, onIn }) {
+  const [room, setRoom] = useState(null);
+  const [wrong, setWrong] = useState('');
+  useEffect(() => { setRoom(null); setWrong(''); api('/api/rooms/' + code).then(setRoom).catch((e) => setWrong(e.message)); }, [code]);
+  if (wrong) return html`<${Notice} of="i/loudly-crying-face" title="Nobody here" go=${go}>${wrong}<//>`;
+  if (!room) return html`<main class="narrow"></main>`;
+  return html`<main class="narrow"><${Arrival} title="Come on in!" action="Let me in" taken=${room.taken} needs=${{ password: room.password && 'Room password' }} onBack=${() => go('')} onGo=${async (me) => {
+    const { token } = await api(`/api/rooms/${code}/join`, me);
+    rooms.keep(code, { token, name: me.name });
+    onIn(token);
+  }}><p class="hostline"><${Face} who=${room} size="40" />${room.host}'s room <b class="codelet">${code}</b></p><//></main>`;
+}
+
+const Notice = ({ of, title, go, children }) => html`<main class="narrow"><div class="panel notice"><${Pic} of=${of} size="140" class="bob" /><h1>${title}</h1><p>${children}</p>
+  <${Button} onClick=${() => go('')}>To the entrance<//></div></main>`;
+
+const Hill = ({ children }) => html`<footer class="hill"><svg viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+  <path class="far" d="M0 70Q200 0 480 60T1200 30V120H0z" /><path class="near" d="M0 100Q300 20 640 80T1200 70V121H0z" /></svg><div class="grass">${children}</div></footer>`;
+
+// ---- In a room.
+function Invite({ code, password, say }) {
+  const link = `${location.origin}/r/${code}`;
+  return html`<div class="ticket">
+    <img class="qr" src=${`/api/rooms/${code}/qr.svg`} alt=${`QR code of ${link}`} width="220" height="220" />
+    <div class="stub"><span>Room code</span><b class="code">${code}</b><span class="link">${link.replace(/^https?:\/\//, '')}</span>
+      ${password && html`<span class="lock"><${Pic} of="i/locked" size="22" />Guests need the password</span>`}
+      <div class="row"><${Button} kind="small" onClick=${() => copy(link, say)}>Copy link<//>
+      ${navigator.share && html`<${Button} kind="small plain" onClick=${() => navigator.share({ title: 'LazyFair', text: `Come and play! Room ${code}`, url: link }).catch(() => {})}>Share<//>`}</div></div>
+  </div>`;
+}
+
+function Person({ room, who, onClose }) {
+  const self = who.id === room.me;
+  const [sure, setSure] = useState(false);
+  return html`<${Dialog} title=${who.name} onClose=${onClose}>
+    <${Face} who=${who} size="120" class="bob center" />
+    ${self ? html`<${Switch} on=${room.hostPlays} onChange=${(on) => room.act('hostPlays', { on })}>I'm in the draws too: wheel, groups, line and Secret Santa<//>`
+      : html`<${Switch} on=${!who.out} onChange=${(on) => room.act('out', { id: who.id, on: !on })}>Takes part in draws: wheel, groups, line and Secret Santa<//>
+      ${sure ? html`<p>${who.name} loses their place, points and wishes.</p><div class="row"><${Button} kind="danger" onClick=${() => { room.act('kick', { id: who.id }); onClose(); }}>Yes, remove ${who.name}<//><${Button} kind="plain" onClick=${() => setSure(false)}>No<//></div>`
+        : html`<${Button} kind="small plain" onClick=${() => setSure(true)}>Remove from the room<//>`}`}
+  <//>`;
+}
+
+function Crowd({ room, onPerson }) {
+  const marks = new Set(room.game === 'closest' && room.view.phase === 'open' ? room.view.guessed : room.game === 'santa' && !room.view.drawn ? room.view.people.filter((p) => p.wishes).map((p) => p.id) : []);
+  const inDraw = ['wheel', 'groups', 'order', 'santa'].includes(room.game);
+  return html`<div class=${'crowd' + (room.people.length > 24 ? ' dense' : '')}>${room.people.map((p) => {
+    const out = inDraw && (p.out || p.host && !room.hostPlays);
+    const inside = html`<${Face} who=${p} size="64" data-hop=${p.id} /><span>${p.name}</span>
+      ${p.host && html`<${Pic} of="i/top-hat" size="30" class="hat" />`}${marks.has(p.id) && html`<${Pic} of="i/check-mark-button" size="24" class="mark" />`}`;
+    const kind = `someone${p.on ? '' : ' away'}${out ? ' out' : ''}${p.id === room.me ? ' me' : ''}`;
+    const say = `${p.name}${p.host ? ', host' : ''}${p.on ? '' : ', away'}${out ? ', not in the draw' : ''}`;
+    if (room.isHost) return html`<button type="button" key=${p.id} class=${kind} aria-label=${say} onClick=${() => onPerson(p.id)}>${inside}</button>`;
+    if (p.id === room.me) return html`<button type="button" key=${p.id} class=${kind} aria-label="Hop" onClick=${room.hop}>${inside}</button>`;
+    return html`<div key=${p.id} class=${kind} title=${say}>${inside}</div>`;
+  })}</div>`;
+}
+
+function Lobby({ room, say }) {
+  const guests = room.people.filter((p) => !p.host);
+  const riders = (guests.length ? guests : room.people).slice(-10);
+  if (!room.isHost) return html`<section class="lobby guest"><div class="welcome"><h1>You're in, ${room.who(room.me).name}!</h1>
+    <p class="lead">${room.host.name} is about to open a booth. Until then, tap your animal to hop.</p></div><${FerrisWheel} riders=${riders} me=${room.me} onHop=${room.hop} /></section>`;
+  return html`<section class="lobby"><div><${Invite} code=${room.code} password=${room.password} say=${say} />
+      <p class="lead count" aria-live="polite">${guests.length ? html`<b>${many(guests.length, 'guest')}</b> ${guests.length === 1 ? 'is' : 'are'} here. Choose a booth!` : 'Let your guests scan this. You can open a booth any time.'}</p></div>
+    <${FerrisWheel} riders=${riders} me=${room.me} onHop=${room.hop} /></section>
+    <div class="booths">${Object.keys(GAMES).map((id) => html`<${Booth} id=${id} onOpen=${() => { sound.go(); room.act('goto', { game: id }); scrollTo(0, 0); }} />`)}</div>`;
+}
+
+function Room({ code, token, go }) {
+  const [state, setState] = useState(null);
+  const [bye, setBye] = useState('');
+  const [away, setAway] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [open, setOpen] = useState('');
+  const [muted, setMuted] = useState(sound.muted);
+  const line = useRef();
+  const say = (text) => setToast({ text, at: Date.now() });
+
+  useEffect(() => {
+    const names = {};
+    line.current = new Line(code, token, (m) => {
+      if (m.t === 'state') {
+        setAway(false);
+        for (const p of m.people) { if (!names[p.id] && Object.keys(names).length) sound.hop(); names[p.id] = p.name; }
+        setState(m);
+      }
+      if (m.t === 'gone') setAway(true);
+      if (m.t === 'oops') { sound.sad(); say(m.text); }
+      if (m.t === 'bye') { if (m.why === 'busy') say('This place is open on too many pages. Please wait a little.'); else { rooms.forget(code); setBye(m.why); } }
+      if (m.t === 'boop') {
+        sound.hop();
+        if (!calm()) document.querySelectorAll(`[data-hop="${CSS.escape(m.id)}"]`).forEach((face) => face.animate(
+          [{ transform: 'none' }, { transform: 'translateY(-34px) rotate(-14deg) scale(1.1, 1.15)' }, { transform: 'translateY(0) scale(1.15, .85)' }, { transform: 'none' }], { duration: 480, easing: 'ease-out' }));
+      }
+    });
+    return () => line.current.end();
+  }, [code, token]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 4200);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const game = state?.game || '';
+  useEffect(() => { document.documentElement.dataset.game = game; scrollTo(0, 0); return () => { document.documentElement.dataset.game = ''; }; }, [game]);
+
+  // The screen stays on while the page is open. Nobody wants to unlock a phone to buzz.
+  useEffect(() => {
+    let lock;
+    const ask = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); };
+    ask();
+    document.addEventListener('visibilitychange', ask);
+    return () => { document.removeEventListener('visibilitychange', ask); lock?.release().catch(() => {}); };
+  }, []);
+
+  if (bye) {
+    const [of, title, text] = {
+      closed: ['i/circus-tent', 'The fair has moved on', 'This room is closed. Thank you for playing!'],
+      left: ['i/waving-hand', 'Bye bye!', 'You have left the room.'],
+      kicked: ['i/flying-saucer', 'Whoosh!', 'The host took you out of the room.'],
+    }[bye] || ['a/ghost', 'Nobody knows you here', 'Your place in this room is gone. You can join again with its code.'];
+    return html`<${Notice} of=${of} title=${title} go=${go}>${text}<//>`;
+  }
+  if (!state) return html`<main class="narrow"><div class="waiting"><${Pic} of="i/ferris-wheel" size="150" class="bob" /><h2>${away ? 'Knocking again…' : 'Opening the gate…'}</h2></div></main>`;
+
+  const people = new Map(state.people.map((p) => [p.id, p]));
+  const act = (what, more = {}) => {
+    const sent = line.current.send({ t: 'act', do: what, game: state.game, ...more });
+    if (!sent) say('No connection right now. Please try again in a moment.');
+    return sent;
+  };
+  const room = {
+    ...state, act, say, isHost: people.get(state.me).host, host: state.people.find((p) => p.host),
+    who: (id) => people.get(id) || { id, name: 'Somebody', avatar: 'ghost' },
+    hop: () => line.current.send({ t: 'boop' }),
+  };
+  const Play = GAMES[game]?.play;
+  const person = open.startsWith('person:') && people.get(open.slice(7));
+  return html`<header class="bar">
+      ${room.isHost && game ? html`<button type="button" class="chip" onClick=${() => act('goto', { game: '' })}>‹ All booths</button>` : html`<b class="logo small">Lazy<span>Fair</span></b>`}
+      <span class="gap"></span>
+      <button type="button" class="chip codechip" aria-label=${`Room ${code}, invite people`} onClick=${() => setOpen('invite')}><${Pic} of="i/ticket" size="26" />${code}</button>
+      <button type="button" class="chip" aria-label=${muted ? 'Sound on' : 'Sound off'} onClick=${() => { sound.muted = !muted; setMuted(!muted); sound.pop(); }}><${Pic} of=${muted ? 'i/muted-speaker' : 'i/speaker-high-volume'} size="26" /></button>
+      <button type="button" class="chip" aria-label="More" onClick=${() => setOpen('more')}>•••</button>
+    </header>
+    ${away && html`<p class="away" role="status">Lost the connection. Looking for it…</p>`}
+    <main class="room">
+      ${game && html`<h1 class="sign"><span>${GAMES[game].name}</span></h1>`}
+      ${Play ? html`<${Play} room=${room} key=${game} />` : html`<${Lobby} room=${room} say=${say} />`}
+    </main>
+    <${Hill}><${Crowd} room=${room} onPerson=${(id) => setOpen('person:' + id)} /><//>
+    ${open === 'invite' && html`<${Dialog} title="Bring your friends" onClose=${() => setOpen('')}><${Invite} code=${code} password=${state.password} say=${say} /><//>`}
+    ${open === 'more' && html`<${Dialog} title="Your place" onClose=${() => setOpen('')}>
+      <p>Going to use another phone or browser? Your private link brings you back as <b>${room.who(room.me).name}</b>${room.isHost ? ', the host' : ''}. Don't give it to anybody.</p>
+      <${Button} onClick=${() => copy(`${location.origin}/r/${code}#me=${token}`, (text) => { setOpen(''); say(text); })}><${Pic} of="i/key" size="28" />Copy my private link<//>
+      <hr /><p class="small">${room.isHost ? 'Closing ends the room for everybody, and deletes all of it.' : 'If you leave, your place, points and wishes are gone. To only take a break, just close the page.'} Unused rooms go away after 7 days, or after 90 if they have wish lists.</p>
+      <${Button} kind="danger" onClick=${() => { if (confirm(room.isHost ? 'Close this room for everybody?' : 'Leave this room?')) act(room.isHost ? 'close' : 'leave'); setOpen(''); }}>${room.isHost ? 'Close the room' : 'Leave the room'}<//>
+    <//>`}
+    ${person && html`<${Person} room=${room} who=${person} onClose=${() => setOpen('')} />`}
+    ${toast && html`<p class="toast" role="alert" key=${toast.at}>${toast.text}</p>`}`;
+}
+
+function App() {
+  const [code, go] = useAddress();
+  const [token, setToken] = useState(() => rooms.token(code));
+  const [shown, setShown] = useState(code);
+  if (shown !== code) { setShown(code); setToken(rooms.token(code)); return null; }
+  if (!code) return html`<${Home} go=${go} />`;
+  if (!token) return html`<${Join} code=${code} go=${go} onIn=${setToken} />`;
+  return html`<${Room} code=${code} token=${token} key=${code + token} go=${go} />`;
+}
+
+render(html`<${App} />`, document.getElementById('app'));

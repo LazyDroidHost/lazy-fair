@@ -1,0 +1,7 @@
+{
+  "name": "lazy-fair-browser-test",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node play.js", "pictures": "node play.js --pictures" },
+  "devDependencies": { "playwright": "1.66.1" }
+}
