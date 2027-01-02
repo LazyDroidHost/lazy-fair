@@ -42,7 +42,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: lazy-fair
-          image: ghcr.io/lazydroidhost/lazy-fair:1.5.0 # See docs/CONTAINERS.md for the newest one. With latest, a restart could be an update.
+          image: ghcr.io/lazydroidhost/lazy-fair:1.5.1 # See docs/CONTAINERS.md for the newest one. With latest, a restart could be an update.
           imagePullPolicy: IfNotPresent
           ports:
             - { name: http, containerPort: 8080 }
