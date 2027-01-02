@@ -31,6 +31,16 @@ minutes. Without `CHAOS`, it's only a few.
 Both browser tests check on every page that nothing sticks out, overlaps, is cut off or is too small to tap. They leave
 their pictures in `browser-test/shots` and `browser-test/shots-phones`. **Look at them** after a change of the pages.
 
+What cost us some time already:
+
+- **`npm test` and `npm run phones` can run at the same time**, best with `JOBS=6` for each. On a busy computer, a test can fail only because it's slow. Run that
+  one again on its own before you look for a mistake.
+- **Leave room for text.** Linux rounds each letter to whole pixels, so words get up to 12% wider than on a Mac. It matters most on pages that are only 320
+  pixels wide.
+- **Secret words are random.** A guess that should be wrong in a test must not have one of them in it: "a grumpy cloud" is very close if the word is "cloud".
+- **In a Go test, keep the ID of a player, not their number.** When somebody leaves, all others after them move up.
+- **The coin of Heads or Tails** switches its sides with `visibility`. `backface-visibility` would be simpler, but the engine of Safari ignored it.
+
 ## What is where
 
 | File | What it does |
@@ -80,7 +90,7 @@ The pages use [Preact and htm](https://github.com/developit/htm), in one small f
 
 - `r.gather()` at the start puts those who came late into a team. `r.here(name)` are those who can play right now.
 - `Turns` is for games in which one team after the other plays. `r.pair(names)` is for two teams against each other.
-- `r.award(scores)` gives the points of the room to the best team. Do it once, at the end.
+- `r.award(scores)` gives the points of the room to the best team. Do it once, at the end. A whole game is worth 3 points (`teamsGame`).
 - Write a `remixed()`: somebody can mix again in the middle of your game.
 - The pages have `room.teams` and `room.team(name)`, and `web/js/teams.js` has the parts to build them from. Add the game to `PLAY` in `web/js/games/groups.js`.
 - Send lists with `list(…)`, because an empty one would be `null` on the pages.
@@ -91,7 +101,8 @@ The pages use [Preact and htm](https://github.com/developit/htm), in one small f
 
 - **Of the games:** they're from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji). Add the name to a list in `scripts/fetch-images.py`, and run
   `uv run scripts/fetch-images.py`. For a new animal, also add it to `AVATARS` in `web/js/lib.js`.
-- **Of these guides:** `npm run pictures` in `browser-test` makes all of them new.
+- **Of these guides:** `npm run pictures` in `browser-test` makes all of them new. Nothing else should run next to it. Keep only
+  those that should change, and put the others back with `git checkout`.
 
 ## Build it
 
