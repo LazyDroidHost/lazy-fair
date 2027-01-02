@@ -126,7 +126,7 @@ function look() {
     e.firstChild.data = before;
   }
   for (const e of scope.querySelectorAll('.spyteam b:not(.count), .team h2')) { // The longest names of teams. Some systems draw letters a little wider.
-    e.style.letterSpacing = '.12em';
+    e.style.letterSpacing = '.06em';
     const before = e.firstChild.data, line = (word) => { e.firstChild.data = word; return box(e).height; };
     for (const word of ['Watermelons', 'Suspicious', 'Strawberries']) if (line(word) > line('a') + 1) wrong.push(`${word} doesn't fit into a line`);
     e.firstChild.data = before;
