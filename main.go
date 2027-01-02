@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"syscall"
 	"time"
+
+	"github.com/LazyDroidHost/lazy-fair/internal/fair"
 )
 
 //go:embed web
@@ -38,38 +40,38 @@ func main() {
 	if !slices.Contains([]string{"", "forwarded", "cloudflare", "lazydroidhost"}, proxy) {
 		log.Fatal("TRUST_PROXY has to be forwarded or cloudflare, or stay empty.")
 	}
-	hub, err := openHub(filepath.Join(env("LDH_DATA", env("DATA_DIR", ".")), "rooms"))
+	files, _ := fs.Sub(web, "web")
+	all, err := fair.Open(fair.Options{
+		Rooms:        filepath.Join(env("LDH_DATA", env("DATA_DIR", ".")), "rooms"),
+		MaxPeople:    number("MAX_PEOPLE", 100, 2, 500),
+		Files:        files,
+		HostPassword: os.Getenv("HOST_PASSWORD"),
+		Proxy:        proxy,
+		Version:      version,
+	})
 	if err != nil {
 		log.Fatal("Can't open the rooms: ", err)
 	}
-	hub.maxPeople = number("MAX_PEOPLE", 100, 2, 500)
-	files, _ := fs.Sub(web, "web")
-	site := newSite(hub, files, os.Getenv("HOST_PASSWORD"), proxy)
 
 	stop, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer cancel()
 	// Only this device can reach it, unless HOST says otherwise. On a phone, LazyDroidHost hands on the visitors.
-	server := newServer(env("HOST", "127.0.0.1")+":"+env("PORT", "8080"), site.handler())
+	server := all.Server(env("HOST", "127.0.0.1") + ":" + env("PORT", "8080"))
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		hub.run(stop) // Until it has to stop.
+		all.Run(stop) // Until it has to stop.
 		soon, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 		server.Shutdown(soon)
-		hub.stop()
+		all.Stop()
 	}()
-	log.Print("LazyFair ", version, " with ", hub.count(), " rooms, listening on ", server.Addr)
+	log.Print("LazyFair ", version, " with ", all.Count(), " rooms, listening on ", server.Addr)
 	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
 	<-done
 	log.Print("Stopped. All rooms are saved.")
-}
-
-// newServer ends requests that only drip in or out. The live connections aren't requests anymore, so the limits don't count for them.
-func newServer(address string, handler http.Handler) *http.Server {
-	return &http.Server{Addr: address, Handler: handler, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 2 * time.Minute, IdleTimeout: 2 * time.Minute}
 }
 
 func env(name, otherwise string) string {

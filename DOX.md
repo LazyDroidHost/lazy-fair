@@ -222,6 +222,7 @@ When the owning doc lies inside a nested root, make the update there — but say
 ### Contracts
 
 - LazyFair is one Go program with everything inside: the pages in `web/` are embedded. Only two dependencies, no database, and nothing from other servers. The pages have no build step.
+- `main.go` only has the settings, the start and the stop. All other Go code is the one package `internal/fair`. Don't split it without a border that holds: games and rooms need each other.
 - The server decides everything. A page only sends what somebody tapped, and gets the whole state of its room after each change.
 - `view` in a game is what one member may see. What a player must not know yet is never in there. Test that it stays out.
 - Taps carry the round that they were for, so a late one never counts for the next.
@@ -252,35 +253,35 @@ When the owning doc lies inside a nested root, make the update there — but say
 ## Feature Map
 
 - **Start and settings** — reads the environment, starts the server and stops it. Start: `main.go`. Files: `ldh.json`.
-- **Rooms** — opens, finds, saves, reads and deletes them. Start: `hub.go`. Files: `room.go`, `safety_test.go`, `site_test.go`.
-- **Members and actions** — who is in a room, names, roles, what the host may do, timers, and the state that each one gets. Start: `room.go`. Files: `games_test.go`.
-- **Random parties** — everybody taps at random in the team games, and nothing may break or give a secret away. New team games belong in there, too. Start: `stress_test.go`.
-- **Live connection** — WebSocket, pings, how long a tap was on its way, and how much one page may send. Start: `conn.go`. Files: `web/js/net.js`, `safety_test.go`.
-- **Website and joining** — files, headers, opening and joining, passwords, QR code, and the limits for each address. Start: `site.go`. Files: `site_test.go`, `safety_test.go`.
-- **Chance and words** — fair draws, and the words of the games. Start: `dice.go`. Files: `words.go`, `words_teams.go`, `dice_test.go`.
+- **Rooms** — opens, finds, saves, reads and deletes them. Start: `internal/fair/hub.go`. Files: `internal/fair/room.go`, `internal/fair/safety_test.go`, `internal/fair/site_test.go`.
+- **Members and actions** — who is in a room, names, roles, what the host may do, timers, and the state that each one gets. Start: `internal/fair/room.go`. Files: `internal/fair/games_test.go`.
+- **Random parties** — everybody taps at random in the team games, and nothing may break or give a secret away. New team games belong in there, too. Start: `internal/fair/stress_test.go`.
+- **Live connection** — WebSocket, pings, how long a tap was on its way, and how much one page may send. Start: `internal/fair/conn.go`. Files: `web/js/net.js`, `internal/fair/safety_test.go`.
+- **Website and joining** — files, headers, opening and joining, passwords, QR code, and the limits for each address. Start: `internal/fair/site.go`. Files: `internal/fair/site_test.go`, `internal/fair/safety_test.go`.
+- **Chance and words** — fair draws, and the words of the games. Start: `internal/fair/dice.go`. Files: `internal/fair/words.go`, `internal/fair/words_teams.go`, `internal/fair/dice_test.go`.
 - **Pages around the games** — entrance, lobby, menus, private links, and the list of games. Start: `web/js/app.js`. Files: `web/index.html`, `web/js/lib.js`, `web/style.css`.
-- **First to Buzz** — Start: `game_buzzer.go`. Files: `web/js/games/buzzer.js`, `games_test.go`.
-- **Quiz Show** — everybody for themselves, or the teams of the room. Start: `game_quiz.go`. Files: `web/js/games/quiz.js`, `teams.go`, `games_test.go`, `teams_test.go`.
-- **Drawing** — a sheet of paper, which goes to the pages in small pieces. Start: `drawing.go`. Files: `web/js/paper.js`, `conn.go`.
-- **Doodle Guess** — Start: `game_doodle.go`. Files: `web/js/games/doodle.js`, `drawing.go`, `words.go`, `booths_test.go`.
-- **Two Truths and a Lie** — Start: `game_lies.go`. Files: `web/js/games/lies.js`, `booths_test.go`.
-- **Odd One Out** — Start: `game_odd.go`. Files: `web/js/games/odd.js`, `words.go`, `booths_test.go`.
-- **One Hint Each** — everybody together: the same hints cancel each other out. Start: `game_hints.go`. Files: `web/js/games/hints.js`, `words.go`, `booths_test.go`.
-- **Three Rounds** — for the teams of the room: words that everybody wrote, explained, with one word, and acted out. Start: `game_three.go`. Files: `web/js/games/three.js`, `teams.go`, `booths_test.go`.
-- **Top Answers** — for teams: six hidden answers, one try after the other. Start: `game_top.go`. Files: `web/js/games/top.js`, `words_teams.go`, `teams.go`, `teams_test.go`.
-- **Don't Say It** — for teams: a word without the five forbidden ones, and a bell for the others. Start: `game_dontsay.go`. Files: `web/js/games/dontsay.js`, `words_teams.go`, `teams.go`, `teams_test.go`.
-- **Word Spies** — two teams of the room, and their chiefs who know whose words they are. Start: `game_spies.go`. Files: `web/js/games/spies.js`, `words_teams.go`, `teams.go`, `teams_test.go`.
-- **Doodle Race** — for teams: all artists draw the same word at once, and each page only gets the drawing of its own team. Start: `game_race.go`. Files: `web/js/games/race.js`, `drawing.go`, `teams.go`, `teams_test.go`.
-- **Who's Most Likely To…? and This or That** — two kinds of votes. Start: `game_votes.go`. Files: `web/js/games/likely.js`, `web/js/games/sides.js`, `booths_test.go`.
-- **Quick Poll** — Start: `game_poll.go`. Files: `web/js/games/poll.js`, `booths_test.go`.
-- **Bingo** — Start: `game_bingo.go`. Files: `web/js/games/bingo.js`, `booths_test.go`.
-- **Teams** — the groups of Group Mixer stay for all team games, with one scoreboard. Start: `teams.go`. Files: `game_draws.go`, `web/js/teams.js`, `web/js/games/groups.js`, `teams_test.go`, `booths_test.go`.
-- **Tug of War** — with two teams of the room, or two of its own. Start: `game_tug.go`. Files: `web/js/games/tug.js`, `teams.go`, `booths_test.go`.
-- **Closest Guess** — Start: `game_closest.go`. Files: `web/js/games/closest.js`, `games_test.go`.
-- **Heads or Tails** — whoever picks the wrong side is out. Start: `game_coin.go`. Files: `web/js/games/coin.js`, `booths_test.go`.
-- **Spin the Wheel, Group Mixer and Who Goes When** — three kinds of draws. Start: `game_draws.go`. Files: `web/js/games/wheel.js`, `web/js/games/groups.js`, `web/js/games/order.js`, `games_test.go`.
-- **Rock Paper Scissors** — Start: `game_rps.go`. Files: `web/js/games/rps.js`, `games_test.go`.
-- **Instant Santa** — wish lists, checked links, and a draw that nobody can look at. Start: `game_santa.go`. Files: `web/js/games/santa.js`, `games_test.go`.
+- **First to Buzz** — Start: `internal/fair/game_buzzer.go`. Files: `web/js/games/buzzer.js`, `internal/fair/games_test.go`.
+- **Quiz Show** — everybody for themselves, or the teams of the room. Start: `internal/fair/game_quiz.go`. Files: `web/js/games/quiz.js`, `internal/fair/teams.go`, `internal/fair/games_test.go`, `internal/fair/teams_test.go`.
+- **Drawing** — a sheet of paper, which goes to the pages in small pieces. Start: `internal/fair/drawing.go`. Files: `web/js/paper.js`, `internal/fair/conn.go`.
+- **Doodle Guess** — Start: `internal/fair/game_doodle.go`. Files: `web/js/games/doodle.js`, `internal/fair/drawing.go`, `internal/fair/words.go`, `internal/fair/booths_test.go`.
+- **Two Truths and a Lie** — Start: `internal/fair/game_lies.go`. Files: `web/js/games/lies.js`, `internal/fair/booths_test.go`.
+- **Odd One Out** — Start: `internal/fair/game_odd.go`. Files: `web/js/games/odd.js`, `internal/fair/words.go`, `internal/fair/booths_test.go`.
+- **One Hint Each** — everybody together: the same hints cancel each other out. Start: `internal/fair/game_hints.go`. Files: `web/js/games/hints.js`, `internal/fair/words.go`, `internal/fair/booths_test.go`.
+- **Three Rounds** — for the teams of the room: words that everybody wrote, explained, with one word, and acted out. Start: `internal/fair/game_three.go`. Files: `web/js/games/three.js`, `internal/fair/teams.go`, `internal/fair/booths_test.go`.
+- **Top Answers** — for teams: six hidden answers, one try after the other. Start: `internal/fair/game_top.go`. Files: `web/js/games/top.js`, `internal/fair/words_teams.go`, `internal/fair/teams.go`, `internal/fair/teams_test.go`.
+- **Don't Say It** — for teams: a word without the five forbidden ones, and a bell for the others. Start: `internal/fair/game_dontsay.go`. Files: `web/js/games/dontsay.js`, `internal/fair/words_teams.go`, `internal/fair/teams.go`, `internal/fair/teams_test.go`.
+- **Word Spies** — two teams of the room, and their chiefs who know whose words they are. Start: `internal/fair/game_spies.go`. Files: `web/js/games/spies.js`, `internal/fair/words_teams.go`, `internal/fair/teams.go`, `internal/fair/teams_test.go`.
+- **Doodle Race** — for teams: all artists draw the same word at once, and each page only gets the drawing of its own team. Start: `internal/fair/game_race.go`. Files: `web/js/games/race.js`, `internal/fair/drawing.go`, `internal/fair/teams.go`, `internal/fair/teams_test.go`.
+- **Who's Most Likely To…? and This or That** — two kinds of votes. Start: `internal/fair/game_votes.go`. Files: `web/js/games/likely.js`, `web/js/games/sides.js`, `internal/fair/booths_test.go`.
+- **Quick Poll** — Start: `internal/fair/game_poll.go`. Files: `web/js/games/poll.js`, `internal/fair/booths_test.go`.
+- **Bingo** — Start: `internal/fair/game_bingo.go`. Files: `web/js/games/bingo.js`, `internal/fair/booths_test.go`.
+- **Teams** — the groups of Group Mixer stay for all team games, with one scoreboard. Start: `internal/fair/teams.go`. Files: `internal/fair/game_draws.go`, `web/js/teams.js`, `web/js/games/groups.js`, `internal/fair/teams_test.go`, `internal/fair/booths_test.go`.
+- **Tug of War** — with two teams of the room, or two of its own. Start: `internal/fair/game_tug.go`. Files: `web/js/games/tug.js`, `internal/fair/teams.go`, `internal/fair/booths_test.go`.
+- **Closest Guess** — Start: `internal/fair/game_closest.go`. Files: `web/js/games/closest.js`, `internal/fair/games_test.go`.
+- **Heads or Tails** — whoever picks the wrong side is out. Start: `internal/fair/game_coin.go`. Files: `web/js/games/coin.js`, `internal/fair/booths_test.go`.
+- **Spin the Wheel, Group Mixer and Who Goes When** — three kinds of draws. Start: `internal/fair/game_draws.go`. Files: `web/js/games/wheel.js`, `web/js/games/groups.js`, `web/js/games/order.js`, `internal/fair/games_test.go`.
+- **Rock Paper Scissors** — Start: `internal/fair/game_rps.go`. Files: `web/js/games/rps.js`, `internal/fair/games_test.go`.
+- **Instant Santa** — wish lists, checked links, and a draw that nobody can look at. Start: `internal/fair/game_santa.go`. Files: `web/js/games/santa.js`, `internal/fair/games_test.go`.
 - **Pictures** — downloads the emoji and makes them small. Start: `scripts/fetch-images.py`. Files: `web/img/`, `web/credits.txt`.
 - **Containers** — the image, and examples for Docker Compose and Kubernetes. Start: `Dockerfile`. Files: `deploy/`, `docs/CONTAINERS.md`.
 - **Checks and releases** — tests for each change. For each tag, the signed web app, the programs for computers, the image, and a proof of where they were built. Start: `.github/workflows/release.yml`. Files: `.github/workflows/ci.yml`, `scripts/build-android.sh`, `scripts/build-computers.sh`, `scripts/get-ldh.sh`.

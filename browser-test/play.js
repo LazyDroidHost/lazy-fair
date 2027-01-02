@@ -1065,7 +1065,7 @@ const tests = {
   },
 
   async top() {
-    const answers = Object.fromEntries(readFileSync(join(here, '../words_teams.go'), 'utf8').split('\n').filter((line) => /\?\|/.test(line)).map((line) => line.split('|')).map(([q, ...rest]) => [q, rest.map((a) => a.split('/')[0])]));
+    const answers = Object.fromEntries(readFileSync(join(here, '../internal/fair/words_teams.go'), 'utf8').split('\n').filter((line) => /\?\|/.test(line)).map((line) => line.split('|')).map(([q, ...rest]) => [q, rest.map((a) => a.split('/')[0])]));
     const [host, ...g] = await room('top', 4);
     await booth(host, 'Top Answers');
     await shot(g[0], 'top-wait-phone');

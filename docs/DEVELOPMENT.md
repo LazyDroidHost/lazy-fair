@@ -25,7 +25,7 @@ npm run phones      # the same on phones, also for the host, and with long names
 ENGINE=webkit npm run phones # like Safari on an iPhone, after: npx playwright install webkit
 ```
 
-After a change in the rules of a game, `CHAOS=3000 go test -run TestChaos .` plays 3000 parties in which everybody taps at random. That takes about two
+After a change in the rules of a game, `CHAOS=3000 go test -run TestChaos ./internal/fair` plays 3000 parties in which everybody taps at random. That takes about two
 minutes. Without `CHAOS`, it's only a few.
 
 Both browser tests check on every page that nothing sticks out, overlaps, is cut off or is too small to tap. They leave
@@ -46,6 +46,20 @@ What cost us some time already:
 | File | What it does |
 | --- | --- |
 | `main.go` | Starts and stops it, and reads the settings |
+| `internal/fair/` | The whole server, see below |
+| `web/js/app.js` | The pages around the games |
+| `web/js/lib.js`, `web/js/net.js` | What all games share, and the connection |
+| `web/js/teams.js` | What the team games share |
+| `web/js/games/*.js` | The page of each game |
+| `web/style.css` | The looks. Each booth has colors of its own at the top |
+| `deploy/`, `Dockerfile` | For [containers](CONTAINERS.md) |
+| `ldh.json` | For [LazyDroidHost](LAZYDROIDHOST.md): what to start, and what to ask |
+
+In `internal/fair/`:
+
+| File | What it does |
+| --- | --- |
+| `fair.go` | What `main.go` uses: open it, run it, stop it |
 | `hub.go` | All rooms: saves them, and deletes the old ones |
 | `room.go` | One room: its members, what they may do, and what each of them gets to see |
 | `teams.go` | The teams from Group Mixer, and their points, for all team games |
@@ -54,13 +68,9 @@ What cost us some time already:
 | `site.go` | Everything else over HTTP: the files, opening and joining, the QR code, the limits |
 | `game_*.go` | The rules of each game. `words.go` has the words for Doodle Guess, Odd One Out and One Hint Each, and `words_teams.go` the questions, cards and words of the team games |
 | `dice.go` | Where all chance comes from. Draw with `dice`, never with `rand` itself: a test checks that |
-| `web/js/app.js` | The pages around the games |
-| `web/js/lib.js`, `web/js/net.js` | What all games share, and the connection |
-| `web/js/teams.js` | What the team games share |
-| `web/js/games/*.js` | The page of each game |
-| `web/style.css` | The looks. Each booth has colors of its own at the top |
-| `deploy/`, `Dockerfile` | For [containers](CONTAINERS.md) |
-| `ldh.json` | For [LazyDroidHost](LAZYDROIDHOST.md): what to start, and what to ask |
+
+It's **one package on purpose**. A game works on its room, and the room asks its games, so a border between them would only be in the way. `internal` means
+that other programs can't use it, so everything in there may change.
 
 The pages use [Preact and htm](https://github.com/developit/htm), in one small file. There is no framework and no bundler.
 
@@ -75,7 +85,7 @@ The pages use [Preact and htm](https://github.com/developit/htm), in one small f
 
 ## Another game
 
-1. Write `game_yours.go` with a struct that fills in `Game` from `room.go`:
+1. In `internal/fair/`, write `game_yours.go` with a struct that fills in `Game` from `room.go`:
    - `act`: somebody does something. Return an `oops` with a text if they should read why it doesn't work.
    - `view`: what this member may see.
    - `left`: somebody has left the room.
