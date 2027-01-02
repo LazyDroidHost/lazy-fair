@@ -28,7 +28,7 @@ func newFair(t *testing.T, dir, hostPassword string) *fair {
 	}
 	files, _ := fs.Sub(web, "web")
 	server := httptest.NewServer(newSite(h, files, hostPassword, "").handler())
-	t.Cleanup(server.Close)
+	t.Cleanup(func() { server.Close(); h.pages.Wait() }) // What goes on would still look at the clock, and other tests change it.
 	return &fair{t, h, server.URL}
 }
 

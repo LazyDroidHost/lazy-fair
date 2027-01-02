@@ -237,7 +237,7 @@ func TestSlowRequests(t *testing.T) {
 	}
 	server.Config.ReadTimeout, server.Config.WriteTimeout = 100*time.Millisecond, 100*time.Millisecond
 	server.Start()
-	t.Cleanup(server.Close)
+	t.Cleanup(func() { server.Close(); h.pages.Wait() })
 	f := &fair{t, h, server.URL}
 	_, room := f.post("/api/rooms", visit{Name: "Ana"})
 	page := f.page(room["code"], room["token"])

@@ -93,6 +93,8 @@ func (c *conn) allowed(at int64) bool {
 }
 
 func (s *site) live(w http.ResponseWriter, req *http.Request) {
+	s.hub.pages.Add(1)
+	defer s.hub.pages.Done()
 	ws, err := websocket.Accept(w, req, nil) // It refuses pages of other websites.
 	if err != nil {
 		return
@@ -167,10 +169,10 @@ func (s *site) live(w http.ResponseWriter, req *http.Request) {
 		r.mu.Unlock()
 	}()
 
-	go func() {
+	s.hub.pages.Go(func() {
 		defer cancel()
 		c.write(ctx, ws)
-	}()
+	})
 	for {
 		_, data, err := ws.Read(ctx)
 		if err != nil {

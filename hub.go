@@ -36,6 +36,8 @@ type hub struct {
 	rooms map[string]*Room
 
 	disk sync.Mutex // One write or delete at a time. Take it before the lock of a room.
+
+	pages sync.WaitGroup // The live connections. The tests wait for their end.
 }
 
 func openHub(dir string) (*hub, error) {
