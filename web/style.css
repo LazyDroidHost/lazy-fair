@@ -162,8 +162,9 @@ form.code input { font: 400 1.5rem var(--head); text-align: center; letter-spaci
 .tag { background: var(--gold); border-radius: 99px; padding: 2px 12px; font-size: .88rem; font-weight: 800; }
 .booth { position: relative; border: 0; background: var(--paper); border-radius: 20px 20px 24px 24px; padding: 0 16px 20px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 6px; text-align: center; box-shadow: 0 7px 0 rgba(51, 24, 74, .18); transition: transform .18s cubic-bezier(.3, 1.8, .6, 1); }
 /* (hover: hover) means a mouse. On a phone, the last thing you touched would stay lifted. */
-@media (hover: hover) { button.booth:hover { transform: translateY(-6px) rotate(-.6deg); } }
-button.booth:active { transform: translateY(3px); }
+a.booth { color: inherit; text-decoration: none; }
+@media (hover: hover) { button.booth:hover, a.booth:hover { transform: translateY(-6px) rotate(-.6deg); } }
+button.booth:active, a.booth:active { transform: translateY(3px); }
 .booth b { font: 400 1.35rem/1.15 var(--head); }
 .booth .about { font-size: .97rem; color: var(--soft); font-weight: 700; }
 .awning { display: block; height: 52px; margin: 0 -24px; justify-self: stretch; border-radius: 14px 14px 0 0; background: repeating-linear-gradient(90deg, var(--pop) 0 26px, var(--stripe) 26px 52px);
@@ -177,6 +178,27 @@ button.booth:active { transform: translateY(3px); }
 @media (hover: hover) { .booth:hover .wares img:nth-child(1) { transform: translate(-7px, -8px) rotate(-20deg); } }
 @media (hover: hover) { .booth:hover .wares img:nth-child(2) { transform: translateY(-12px) scale(1.1); } }
 @media (hover: hover) { .booth:hover .wares img:nth-child(3) { transform: translate(7px, -8px) rotate(20deg); } }
+
+/* The guides */
+main.guidepage { max-width: 760px; }
+.guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; text-align: left; }
+.guide p { margin: 0; }
+.guide .who { display: flex; align-items: center; gap: 8px; justify-self: start; background: var(--gold); border-radius: 18px; padding: 5px 16px 5px 9px; font-weight: 800; }
+.howto { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 12px; }
+.howto li { counter-increment: step; position: relative; display: flex; align-items: center; gap: 16px; background: var(--stripe); border-radius: 22px; padding: 14px 18px 14px 20px; font-size: 1.06rem; }
+.howto li::before { content: counter(step); position: absolute; left: -6px; top: -8px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--pop); color: #fff; font: 400 1.05rem/1 var(--head); }
+.howto img, .howends img, .who img { flex: none; }
+.howto span, .howends span, .who span { min-width: 0; overflow-wrap: anywhere; }
+.howends { display: flex; align-items: center; gap: 12px; font-weight: 800; }
+.tips h3 { font-size: 1.15rem; }
+.tips ul { margin: 6px 0 0; padding-left: 1.25em; display: grid; gap: 6px; }
+.tips li::marker { color: var(--pop); }
+.guidelist { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 22px; }
+.guidelist h3 { font-size: 1.15rem; }
+.guidelist ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.guidelink { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 16px; background: #f3ecfa; color: inherit; padding: 6px 12px; font-weight: 800; text-align: left; text-decoration: none; }
+.guidelink span { min-width: 0; overflow-wrap: anywhere; }
+@media (hover: hover) { .guidelink:hover { background: #e6daf4; } }
 
 /* The Ferris wheel */
 .ferris { position: relative; width: min(100%, 440px); justify-self: center; aspect-ratio: 400 / 430; }
@@ -242,6 +264,13 @@ button.booth:active { transform: translateY(3px); }
 .away[role="status"] { background: var(--ink); color: #fff; text-align: center; padding: 8px; font-weight: 800; position: sticky; top: 60px; z-index: 5; }
 .sign { justify-self: center; text-align: center; }
 .sign span { display: inline-block; background: var(--pop); color: #fff; padding: .28em .8em .32em; border-radius: 16px; transform: rotate(-1.5deg); box-shadow: 0 6px 0 var(--deep); border: 4px solid #fff; font-size: clamp(1.5rem, 5vw, 2.3rem); }
+.signpost { position: relative; justify-self: center; max-width: 100%; }
+.help { position: absolute; right: -16px; bottom: -17px; width: 44px; height: 44px; padding: 0; border: 4px solid #fff; border-radius: 50%; background: var(--gold); color: var(--ink); font: 400 1.35rem/1 var(--head); box-shadow: 0 4px 0 rgba(51, 24, 74, .3); z-index: 1; }
+.help::before { content: '?'; }
+@media (max-width: 480px) { .help { right: -10px; bottom: -22px; } .signpost .sign span { padding-right: 1.15em; } }
+.howbtn { justify-self: start; }
+a.chip { color: inherit; text-decoration: none; }
+.help:active { transform: translateY(2px); }
 .ticket { background: var(--paper); border-radius: 24px; display: flex; filter: drop-shadow(0 7px 0 rgba(51, 24, 74, .18)); -webkit-mask: radial-gradient(circle 14px at 252px 0, transparent 13.5px, #000 14px) bottom / 100% 100%, linear-gradient(#000 0 0); }
 .ticket .qr { border-radius: 24px 0 0 24px; padding: 16px; width: 252px; height: 252px; }
 .stub { border-left: 4px dotted #cdbfdc; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: center; flex: 1; min-width: 0; }
@@ -925,7 +954,10 @@ label.full { width: 100%; }
   .several li > img:not(.crown) { max-height: 84px; }
   .prizewheel { width: min(50vw, calc(100dvh - 96px)); margin-top: 12px; }
   .ferris { width: min(100%, calc(100dvh - 90px)); }
-  .sign { position: fixed; top: 9px; left: 135px; right: 262px; z-index: 6; pointer-events: none; justify-self: stretch; }
+  .signpost { position: static; }
+  .help { position: fixed; top: max(8px, env(safe-area-inset-top)); right: 262px; bottom: auto; z-index: 6; border-width: 3px; }
+  .guidepage .sign { position: static; }
+  main.room .sign { position: fixed; top: 9px; left: 135px; right: 314px; z-index: 6; pointer-events: none; justify-self: stretch; }
   .sign span { font-size: 1rem; white-space: nowrap; border-width: 3px; box-shadow: 0 4px 0 var(--deep); }
   .panel { padding-block: 14px 16px; gap: 10px; }
   .sun { display: none; }

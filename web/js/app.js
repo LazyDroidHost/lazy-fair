@@ -1,6 +1,7 @@
 import { html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, AVATARS, pick, calm, many, store, api, sound, Pic, Face, Button, Dialog, Switch, copy, quick, FerrisWheel } from './lib.js';
 import { Line } from './net.js';
 import { TeamScores } from './teams.js';
+import { Guide } from './guides.js';
 import { Rps } from './games/rps.js';
 import { Buzzer } from './games/buzzer.js';
 import { Wheel } from './games/wheel.js';
@@ -60,6 +61,9 @@ const ROWS = {
   chance: ['Leave it to chance', 'Who goes first, and who does the dishes?'],
 };
 
+// The address of a guide has the name of its game: /guide/word-spies.
+const slug = (id) => GAMES[id].name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
+
 // ---- Who I am in which room.
 const rooms = {
   all: () => store.get('rooms', {}),
@@ -68,8 +72,11 @@ const rooms = {
   forget(code) { const all = rooms.all(); delete all[code]; store.set('rooms', all); },
 };
 
+// The address is that of a room, and then this is its code. Or it's "guide", "guide/word-spies", or empty.
 function useAddress() {
   const read = () => {
+    const guide = /^\/(guide(?:\/[a-z-]+)?)\/?$/.exec(location.pathname)?.[1];
+    if (guide) return guide;
     const code = /^\/r\/([A-Za-z]{5})\/?$/.exec(location.pathname)?.[1].toUpperCase() || '';
     const token = /^#me=([0-9a-f]{40})$/.exec(location.hash)?.[1];
     if (code && token) { // From a private link. It shouldn't stay in the address, or it gets shared by accident.
@@ -87,24 +94,55 @@ function useAddress() {
     addEventListener('hashchange', changed);
     return () => { removeEventListener('popstate', changed); removeEventListener('hashchange', changed); };
   }, []);
-  return [code, (next) => { history.pushState(null, '', next ? '/r/' + next : '/'); setCode(next); scrollTo(0, 0); }];
+  return [code, (next) => { history.pushState(null, '', !next ? '/' : next.startsWith('guide') ? '/' + next : '/r/' + next); setCode(next); scrollTo(0, 0); }];
 }
 
 // ---- Before a room.
-function Booth({ id, onOpen }) {
+// A is a link to another page of ours. It doesn't load everything again.
+const A = ({ to, go, children, ...more }) => html`<a href=${'/' + to} onClick=${(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); go(to); }} ...${more}>${children}</a>`;
+
+// Booth opens its game, or without a room, its guide.
+function Booth({ id, onOpen, go }) {
   const game = GAMES[id];
   const inside = html`<span class="awning" aria-hidden="true"></span>
     <span class="wares" aria-hidden="true">${game.pics.map((pic) => html`<${Pic} of=${pic} size="76" loading="lazy" />`)}</span>
     <b>${game.name}</b><span class="about">${game.about}</span>${game.tag && html`<span class="tag">${game.tag}</span>`}`;
-  return onOpen ? html`<button type="button" class="booth" data-game=${id} onClick=${onOpen}>${inside}</button>` : html`<div class="booth" data-game=${id}>${inside}</div>`;
+  return onOpen ? html`<button type="button" class="booth" data-game=${id} onClick=${onOpen}>${inside}</button>` : html`<${A} to=${'guide/' + slug(id)} go=${go} class="booth" data-game=${id}>${inside}<//>`;
 }
 
 // Booths are all of them. With a room, its host can open them.
-function Booths({ room }) {
+function Booths({ room, go }) {
   const open = room && ((game) => { sound.go(); room.act('goto', { game }); scrollTo(0, 0); });
   return Object.entries(ROWS).map(([kind, [title, line]]) => html`<section key=${kind} class="boothrow" aria-label=${title}><div class="rowsign"><div><h2>${title}</h2><p>${line}</p></div>
       ${open && kind === 'teams' && html`<${Button} kind="small" onClick=${() => open('groups')}>${room.teams.length > 1 ? 'See your teams' : 'Mix the teams'}<//>`}</div>
-    <div class="booths">${Object.keys(GAMES).filter((id) => GAMES[id].kind === kind).map((id) => html`<${Booth} key=${id} id=${id} onOpen=${open && (() => open(id))} />`)}</div></section>`);
+    <div class="booths">${Object.keys(GAMES).filter((id) => GAMES[id].kind === kind).map((id) => html`<${Booth} key=${id} id=${id} onOpen=${open && (() => open(id))} go=${go} />`)}</div></section>`);
+}
+
+// GuideList has the names of all games, for the pages and the window with the guides.
+const GuideList = ({ item }) => html`<div class="guidelist">${Object.entries(ROWS).map(([kind, [title]]) => html`<section key=${kind}><h3>${title}</h3>
+  <ul>${Object.keys(GAMES).filter((id) => GAMES[id].kind === kind).map((id) => html`<li key=${id}>${item(id, html`<${Pic} of=${GAMES[id].pics[1]} size="36" /><span>${GAMES[id].name}</span>`)}</li>`)}</ul></section>`)}</div>`;
+
+// GuidePage is for before a party, and for sending to friends.
+function GuidePage({ of, go }) {
+  const id = Object.keys(GAMES).find((one) => of === 'guide/' + slug(one));
+  useLayoutEffect(() => {
+    document.documentElement.dataset.game = id || '';
+    document.title = id ? `How to play ${GAMES[id].name} · LazyFair` : 'How to play · LazyFair';
+    return () => { document.documentElement.dataset.game = ''; document.title = 'LazyFair'; };
+  }, [id]);
+  return html`<header class="bar"><${A} to="" go=${go} class="logo small" aria-label="LazyFair, to the entrance">Lazy<span>Fair</span><//><span class="gap"></span>${id && html`<${A} to="guide" go=${go} class="chip">All guides<//>`}</header>
+    <main class="guidepage"><h1 class="sign"><span>${id ? GAMES[id].name : 'How to play'}</span></h1>
+      ${id ? html`<section class="panel"><${Guide} id=${id} /></section>` : html`<p class="lead center">Each game in a few words. In a room, you find them behind the question mark, too.</p>
+        <section class="panel"><${GuideList} item=${(one, inside) => html`<${A} to=${'guide/' + slug(one)} go=${go} class="guidelink">${inside}<//>`} /></section>`}
+      <div class="row middle"><${A} to="" go=${go} class="btn big"><${Pic} of="i/circus-tent" size="36" />To the entrance<//></div></main><${Hill} />`;
+}
+
+// Guides is the same as a window in a room, so nobody has to leave the game.
+function Guides({ game, onClose }) {
+  const [id, show] = useState(game);
+  return html`<${Dialog} key=${id} title=${id ? `How to play ${GAMES[id].name}` : 'How to play'} onClose=${onClose}>
+    ${id ? html`<${Guide} id=${id} /><${Button} kind="small plain" onClick=${() => { sound.pop(); show(''); }}>All guides<//>`
+      : html`<${GuideList} item=${(one, inside) => html`<button type="button" class="guidelink" onClick=${() => { sound.pop(); show(one); }}>${inside}</button>`} />`}<//>`;
 }
 
 function Arrival({ title, children, action, needs = {}, taken = [], onGo, onBack }) {
@@ -175,7 +213,8 @@ function Home({ go }) {
     ${mine.length > 0 && html`<section class="panel myrooms"><h2>Your rooms</h2><ul>${mine.map(([c, r]) => html`<li key=${c}>
       <button type="button" class="ticketlet" onClick=${() => go(c)}><b>${c}</b><span>${r.host ? 'You are the host' : 'as ' + (r.name || 'a guest')}</span></button>
       <button type="button" class="close" aria-label=${`Take ${c} off this list`} onClick=${() => { if (confirm(`Take ${c} off this list? Without your private link, you can't get back to your place in it.`)) { rooms.forget(c); again((n) => n + 1); } }}>×</button></li>`)}</ul></section>`}
-    <${Booths} />
+    <p class="lead center">Tap a booth to see how it's played.</p>
+    <${Booths} go=${go} />
     <${Hill}><p class="small">Pictures: <a href="https://github.com/microsoft/fluentui-emoji" rel="noreferrer">Fluent Emoji</a> by Microsoft. <a href="/credits.txt">All credits</a></p><//>
   </main>`;
 }
@@ -257,13 +296,14 @@ function Crowd({ room, onPerson }) {
   })}</div>`;
 }
 
-function Lobby({ room, say, onBig }) {
+function Lobby({ room, say, onBig, onGuides }) {
   const guests = room.people.filter((p) => !p.host);
   const riders = (guests.length ? guests : room.people).slice(-10);
+  const guides = html`<${Button} kind="small plain howbtn" onClick=${onGuides}><${Pic} of="i/red-question-mark" size="26" />How to play the games<//>`;
   if (!room.isHost) return html`<section class="lobby guest"><div class="welcome"><h1>You're in, ${room.who(room.me).name}!</h1>
-    <p class="lead">${room.host.name} is about to open a booth. Until then, tap your animal to hop.</p></div><${FerrisWheel} riders=${riders} me=${room.me} onHop=${room.hop} /></section><${TeamScores} room=${room} />`;
+    <p class="lead">${room.host.name} is about to open a booth. Until then, tap your animal to hop.</p>${guides}</div><${FerrisWheel} riders=${riders} me=${room.me} onHop=${room.hop} /></section><${TeamScores} room=${room} />`;
   return html`<section class="lobby"><div><${Invite} code=${room.code} password=${room.password} say=${say} onBig=${onBig} />
-      <p class="lead count" aria-live="polite">${guests.length ? html`<b>${many(guests.length, 'guest')}</b> ${guests.length === 1 ? 'is' : 'are'} here. Choose a booth!` : 'Let your guests scan this. You can open a booth any time.'}</p></div>
+      <p class="lead count" aria-live="polite">${guests.length ? html`<b>${many(guests.length, 'guest')}</b> ${guests.length === 1 ? 'is' : 'are'} here. Choose a booth!` : 'Let your guests scan this. You can open a booth any time.'}</p>${guides}</div>
     <${FerrisWheel} riders=${riders} me=${room.me} onHop=${room.hop} /></section>
     <${TeamScores} room=${room} />
     <${Booths} room=${room} />`;
@@ -358,11 +398,12 @@ function Room({ code, token, go }) {
     </header>
     ${away && html`<p class="away" role="status">Lost the connection. Looking for it…</p>`}
     <main class="room">
-      ${game && html`<h1 class="sign"><span>${GAMES[game].name}</span></h1>`}
-      ${Play ? html`<${Play} room=${room} key=${game} />` : html`<${Lobby} room=${room} say=${say} onBig=${() => setOpen('poster')} />`}
+      ${game && html`<div class="signpost"><h1 class="sign"><span>${GAMES[game].name}</span></h1><button type="button" class="help" aria-label="How to play" title="How to play" onClick=${() => { sound.pop(); setOpen('guide'); }} /></div>`}
+      ${Play ? html`<${Play} room=${room} key=${game} />` : html`<${Lobby} room=${room} say=${say} onBig=${() => setOpen('poster')} onGuides=${() => { sound.pop(); setOpen('guide'); }} />`}
     </main>
     <${Hill}><${Crowd} room=${room} onPerson=${(id) => setOpen('person:' + id)} /><//>
     ${open === 'invite' && html`<${Dialog} title="Bring your friends" onClose=${() => setOpen('')}><${Invite} code=${code} password=${state.password} say=${say} onBig=${room.isHost && (() => setOpen('poster'))} /><//>`}
+    ${open === 'guide' && html`<${Guides} game=${game} onClose=${() => setOpen('')} />`}
     ${open === 'poster' && html`<${Poster} room=${room} onClose=${() => setOpen('')} />`}
     ${open === 'more' && html`<${Dialog} title="Your place" onClose=${() => setOpen('')}>
       <p>Going to use another phone or browser? Your private link brings you back as <b>${room.who(room.me).name}</b>${room.isHost ? ', the host' : ''}. Don't give it to anybody.</p>
@@ -380,6 +421,7 @@ function App() {
   const [shown, setShown] = useState(code);
   if (shown !== code) { setShown(code); setToken(rooms.token(code)); return null; }
   if (!code) return html`<${Home} go=${go} />`;
+  if (code.startsWith('guide')) return html`<${GuidePage} of=${code} go=${go} />`;
   if (!token) return html`<${Join} code=${code} go=${go} onIn=${setToken} />`;
   return html`<${Room} code=${code} token=${token} key=${code + token} go=${go} />`;
 }

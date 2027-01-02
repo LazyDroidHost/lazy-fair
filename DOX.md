@@ -260,6 +260,7 @@ When the owning doc lies inside a nested root, make the update there — but say
 - **Website and joining** — files, headers, opening and joining, passwords, QR code, and the limits for each address. Start: `internal/fair/site.go`. Files: `internal/fair/site_test.go`, `internal/fair/safety_test.go`.
 - **Chance and words** — fair draws, and the words of the games. Start: `internal/fair/dice.go`. Files: `internal/fair/words.go`, `internal/fair/words_teams.go`, `internal/fair/dice_test.go`.
 - **Pages around the games** — entrance, lobby, menus, private links, and the list of games. Start: `web/js/app.js`. Files: `web/index.html`, `web/js/lib.js`, `web/style.css`.
+- **Play guides** — how each game works, in a window in the room and on pages below `/guide`. When the rules of a game change, its guide changes, too. Start: `web/js/guides.js`. Files: `web/js/app.js`, `web/style.css`, `internal/fair/site.go`.
 - **First to Buzz** — Start: `internal/fair/game_buzzer.go`. Files: `web/js/games/buzzer.js`, `internal/fair/games_test.go`.
 - **Quiz Show** — everybody for themselves, or the teams of the room. Start: `internal/fair/game_quiz.go`. Files: `web/js/games/quiz.js`, `internal/fair/teams.go`, `internal/fair/games_test.go`, `internal/fair/teams_test.go`.
 - **Drawing** — a sheet of paper, which goes to the pages in small pieces. Start: `internal/fair/drawing.go`. Files: `web/js/paper.js`, `internal/fair/conn.go`.

@@ -50,6 +50,7 @@ What cost us some time already:
 | `web/js/app.js` | The pages around the games |
 | `web/js/lib.js`, `web/js/net.js` | What all games share, and the connection |
 | `web/js/teams.js` | What the team games share |
+| `web/js/guides.js` | How to play each game, for the window behind the **?** and for the pages below `/guide` |
 | `web/js/games/*.js` | The page of each game |
 | `web/style.css` | The looks. Each booth has colors of its own at the top |
 | `deploy/`, `Dockerfile` | For [containers](CONTAINERS.md) |
@@ -94,7 +95,8 @@ The pages use [Preact and htm](https://github.com/developit/htm), in one small f
 2. In `room.go`, add it to `Room`, to `game` and to `started`. Fields that start with a capital letter are saved.
 3. Write `web/js/games/yours.js`, and add it to `GAMES` in `web/js/app.js`, with the `kind` of its row in the lobby (see `ROWS`), and `draws: true` if only those play who take part (`inDraws`).
 4. Give it colors at the top of `web/style.css`.
-5. Add tests to `booths_test.go`, or to `teams_test.go` for a team game, and a round to `browser-test/play.js`.
+5. Write how to play it in `web/js/guides.js`: three or four short steps, each with a picture. Its address comes from the name of the game.
+6. Add tests to `booths_test.go`, or to `teams_test.go` for a team game, and a round to `browser-test/play.js`.
 
 **For a team game**, take the teams from `teams.go` instead of drawing some:
 

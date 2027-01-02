@@ -65,6 +65,7 @@ Mix your teams once in **Group Mixer**, and they keep their score all evening.
 ## Why you'll like it
 
 - 📱 **Scan and play.** Guests need a browser and a name. Then they pick an animal, and it gets on the Ferris wheel
+- ❓ **Nobody has to explain the rules.** Each game has a short guide with pictures, one tap away
 - 🎪 **One room for the whole evening.** Go from the quiz to the raffle to the groups. Nobody has to join again
 - ⚡ **Fair buzzers.** LazyFair measures how slow each phone's connection is, and takes that off its time
 - 🎲 **Fair draws.** Winners, teams and groups come from the secure random numbers of the operating system, and everybody has the same chance

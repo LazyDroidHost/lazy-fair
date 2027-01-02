@@ -72,6 +72,8 @@ func (s *site) handler() http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { fmt.Fprintln(w, "ok") })
 	mux.HandleFunc("GET /{$}", s.page)
 	mux.HandleFunc("GET /r/{code}", s.page)
+	mux.HandleFunc("GET /guide", s.page)
+	mux.HandleFunc("GET /guide/{game}", s.page)
 	mux.HandleFunc("GET /", s.file)
 	mux.HandleFunc("GET /api/about", func(w http.ResponseWriter, r *http.Request) {
 		answer(w, map[string]any{"hostPassword": s.hostPassword != "", "version": version})

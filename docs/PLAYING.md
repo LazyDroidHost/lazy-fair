@@ -2,6 +2,9 @@
 
 How a room works, and what each booth can do.
 
+**In a hurry?** LazyFair has a short guide for each game. In a game, tap the **?** next to its name. In the lobby, tap **How to play the games**.
+Before the party, tap a booth on the front page, or add `/guide` to the address of your website.
+
 - [Open a room](#open-a-room)
 - [The booths](#the-booths), in the same rows as in the lobby:
   - **Everybody for themselves:** [First to Buzz](#first-to-buzz) · [Quiz Show](#quiz-show) · [Doodle Guess](#doodle-guess) · [Two Truths and a Lie](#two-truths-and-a-lie) · [Odd One Out](#odd-one-out) · [Bingo](#bingo) · [Closest Guess](#closest-guess) · [Rock Paper Scissors](#rock-paper-scissors) · [Heads or Tails](#heads-or-tails)

@@ -249,6 +249,50 @@ const tests = {
     await shot(phone, 'nobody-phone');
   },
 
+  async guides() {
+    const page = await open('guides', ANA, DESK), phone = await open('guides', BEN, PHONE);
+    await Promise.all([page.goto(URL), phone.goto(URL + '/guide')]);
+    await phone.getByRole('heading', { name: 'How to play' }).waitFor();
+    await shot(phone, 'guides-phone');
+    const links = await phone.locator('.guidelink').evaluateAll((all) => all.map((a) => [a.getAttribute('href'), a.textContent]));
+    if (await page.locator('a.booth').count() !== links.length || links.length < 23) problems.push(`${links.length} guides for ${await page.locator('a.booth').count()} booths`);
+    for (const [href, name] of links) { // All of them, each on a page of its own.
+      await phone.goto(URL + href);
+      await phone.getByRole('heading', { name, exact: true }).waitFor();
+      if (await phone.locator('.howto li').count() < 3) problems.push(`${href} has no steps`);
+      if ((await phone.locator('.guide').textContent()).includes('*')) problems.push(`${href} has stars that aren't text`);
+      await phone.waitForLoadState('networkidle');
+      await shot(phone, 'guide-' + href.split('/').pop() + '-phone');
+    }
+    await page.locator('a.booth', { hasText: 'Word Spies' }).click();
+    await page.getByRole('heading', { name: 'Word Spies' }).waitFor();
+    if (!page.url().endsWith('/guide/word-spies') || !(await page.title()).includes('Word Spies')) problems.push('the guide has a wrong address or title');
+    await wait(400);
+    await shot(page, 'guide');
+    await page.getByRole('link', { name: 'All guides' }).click();
+    await shot(page, 'guides');
+    await page.goBack();
+    await page.getByRole('heading', { name: 'Word Spies' }).waitFor();
+    await page.goto(URL + '/guide/nothing');
+    await page.getByRole('heading', { name: 'How to play' }).waitFor();
+
+    const [host, ben] = await room('guides', 1); // And in a game, without leaving it.
+    await btn(ben, 'How to play the games').click();
+    await ben.getByRole('button', { name: 'Bingo' }).click();
+    await ben.getByRole('heading', { name: 'How to play Bingo' }).waitFor();
+    await shot(ben, 'guide-window-phone', false);
+    await btn(ben, 'Close').click();
+    await booth(host, "Who's Most Likely");
+    await ben.locator('button.help').click();
+    await ben.getByText('Nobody sees who you voted for').waitFor();
+    await btn(ben, 'All guides').click();
+    await ben.getByRole('button', { name: 'Doodle Race' }).waitFor();
+    await btn(ben, 'Close').click();
+    await host.locator('button.help').click();
+    await wait(300);
+    await shot(host, 'guide-window', false);
+  },
+
   async lobby() {
     const [host, ben, chloe] = await room('lobby', 6, 'sesame');
     await host.getByText('6 guests').waitFor();

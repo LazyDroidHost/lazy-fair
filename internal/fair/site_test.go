@@ -220,6 +220,10 @@ func TestFiles(t *testing.T) {
 	want(t, "picture", answer.Header.Get("Content-Type"), "image/webp")
 	answer, _ = get("/img/a/nobody.webp")
 	want(t, "no picture", answer.StatusCode, 404)
+	for _, path := range []string{"/guide", "/guide/word-spies"} {
+		answer, text = get(path)
+		want(t, path, answer.StatusCode == 200 && strings.Contains(text, `id="app"`), true)
+	}
 	_, room := f.post("/api/rooms", visit{Name: "Ana"})
 	_, text = get("/api/rooms/" + room["code"] + "/qr.svg")
 	want(t, "QR code", strings.HasPrefix(text, "<svg"), true)
