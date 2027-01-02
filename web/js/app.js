@@ -1,5 +1,6 @@
 import { html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, AVATARS, pick, calm, many, store, api, sound, Pic, Face, Button, Dialog, Switch, copy, quick, FerrisWheel } from './lib.js';
 import { Line } from './net.js';
+import { TeamScores } from './teams.js';
 import { Rps } from './games/rps.js';
 import { Buzzer } from './games/buzzer.js';
 import { Wheel } from './games/wheel.js';
@@ -18,15 +19,23 @@ import { Bingo } from './games/bingo.js';
 import { Tug } from './games/tug.js';
 import { Hints } from './games/hints.js';
 import { Coin } from './games/coin.js';
+import { Three } from './games/three.js';
+import { Top } from './games/top.js';
+import { Dontsay } from './games/dontsay.js';
+import { Spies } from './games/spies.js';
 
 // In those with "draws", only who takes part is in the game. The others are for everybody.
 const GAMES = {
   buzzer: { name: 'First to Buzz', about: 'Who was fastest? Down to the millisecond.', pics: ['i/police-car-light', 'i/bell', 'i/stopwatch'], play: Buzzer },
-  quiz: { name: 'Quiz Show', about: 'Your questions. Fast right answers score more.', pics: ['i/brain', 'i/red-question-mark', 'i/trophy'], play: Quiz },
+  quiz: { name: 'Quiz Show', about: 'Your questions. For each of you, or for teams.', pics: ['i/brain', 'i/red-question-mark', 'i/trophy'], play: Quiz },
   doodle: { name: 'Doodle Guess', about: 'One draws, everybody else guesses.', pics: ['i/crayon', 'i/artist-palette', 'i/framed-picture'], play: Doodle, draws: true },
   lies: { name: 'Two Truths and a Lie', about: 'How well do you know each other?', pics: ['i/smiling-face-with-halo', 'i/lying-face', 'i/face-with-monocle'], play: Lies, draws: true },
   odd: { name: 'Odd One Out', about: 'All know the secret word. Except one.', pics: ['i/magnifying-glass-tilted-left', 'i/ewe', 'i/disguised-face'], play: Odd, draws: true },
   hints: { name: 'One Hint Each', about: 'One secret word. Everybody wins together.', pics: ['i/speech-balloon', 'i/light-bulb', 'i/handshake'], play: Hints, draws: true },
+  three: { name: 'Three Rounds', about: 'For teams. Explain it, say one word, act it out.', pics: ['i/speech-balloon', 'i/megaphone', 'i/zany-face'], play: Three, draws: true },
+  top: { name: 'Top Answers', about: 'For teams. Six hidden answers: who finds the best?', pics: ['i/1st-place-medal', 'i/clipboard', 'i/thinking-face'], play: Top, draws: true },
+  dontsay: { name: "Don't Say It", about: 'For teams. Explain it without the five forbidden words.', pics: ['i/speech-balloon', 'i/shushing-face', 'i/bellhop-bell'], play: Dontsay, draws: true },
+  spies: { name: 'Word Spies', about: 'Two teams, 24 words, and clues from your chief.', pics: ['i/eyes', 'i/ninja', 'i/collision'], play: Spies, draws: true },
   likely: { name: "Who's Most Likely To…?", about: 'One question, and everybody votes for somebody.', pics: ['i/eyes', 'i/zany-face', 'i/speech-balloon'], play: Likely, draws: true },
   sides: { name: 'This or That', about: 'Pizza or tacos? Run to your side!', pics: ['t/pizza', 'i/balance-scale', 't/taco'], play: Sides },
   poll: { name: 'Quick Poll', about: 'Ask the room. Two choices or twenty.', pics: ['i/raising-hands', 'i/bar-chart', 'i/ballot-box-with-ballot'], play: Poll },
@@ -36,7 +45,7 @@ const GAMES = {
   rps: { name: 'Rock Paper Scissors', about: 'Two fight. Everybody else cheers.', pics: ['i/rock', 'i/page-facing-up', 'i/scissors'], play: Rps },
   coin: { name: 'Heads or Tails', about: 'Wrong side? Out! The last one standing wins.', pics: ['a/lion', 'i/coin', 'a/peacock'], play: Coin, draws: true },
   wheel: { name: 'Spin the Wheel', about: 'Somebody has to win. Or to go first.', pics: ['i/slot-machine', 'i/ticket', 'i/crown'], play: Wheel, draws: true },
-  groups: { name: 'Group Mixer', about: 'Teams by pure chance. Silly names included.', pics: ['t/taco', 't/pineapple', 't/doughnut'], play: Groups, draws: true },
+  groups: { name: 'Group Mixer', about: 'Teams for all team games. Silly names included.', pics: ['t/taco', 't/pineapple', 't/doughnut'], play: Groups, draws: true },
   order: { name: 'Who Goes When', about: 'Shuffles everybody into a line.', pics: ['i/duck', 'i/shuffle-tracks-button', 'i/goat'], play: Order, draws: true },
   santa: { name: 'Instant Santa', about: 'Secret Santa in a minute. Wish lists included.', pics: ['i/santa-claus', 'i/wrapped-gift', 'i/christmas-tree'], play: Santa, draws: true },
 };
@@ -234,10 +243,11 @@ function Lobby({ room, say, onBig }) {
   const guests = room.people.filter((p) => !p.host);
   const riders = (guests.length ? guests : room.people).slice(-10);
   if (!room.isHost) return html`<section class="lobby guest"><div class="welcome"><h1>You're in, ${room.who(room.me).name}!</h1>
-    <p class="lead">${room.host.name} is about to open a booth. Until then, tap your animal to hop.</p></div><${FerrisWheel} riders=${riders} me=${room.me} onHop=${room.hop} /></section>`;
+    <p class="lead">${room.host.name} is about to open a booth. Until then, tap your animal to hop.</p></div><${FerrisWheel} riders=${riders} me=${room.me} onHop=${room.hop} /></section><${TeamScores} room=${room} />`;
   return html`<section class="lobby"><div><${Invite} code=${room.code} password=${room.password} say=${say} onBig=${onBig} />
       <p class="lead count" aria-live="polite">${guests.length ? html`<b>${many(guests.length, 'guest')}</b> ${guests.length === 1 ? 'is' : 'are'} here. Choose a booth!` : 'Let your guests scan this. You can open a booth any time.'}</p></div>
     <${FerrisWheel} riders=${riders} me=${room.me} onHop=${room.hop} /></section>
+    <${TeamScores} room=${room} />
     <div class="booths">${Object.keys(GAMES).map((id) => html`<${Booth} id=${id} onOpen=${() => { sound.go(); room.act('goto', { game: id }); scrollTo(0, 0); }} />`)}</div>`;
 }
 
@@ -314,6 +324,8 @@ function Room({ code, token, go }) {
   };
   const room = {
     ...state, act, say, isHost: people.get(state.me).host, host: state.people.find((p) => p.host),
+    teams: state.teams || [],
+    team: (name) => state.teams?.find((t) => t.name === name) || { name, picture: 'popcorn', ids: [], points: 0 }, // It can be gone, if all of its people are.
     who: (id) => people.get(id) || { id, name: 'Somebody', avatar: 'ghost' },
     hop: () => line.current.send({ t: 'boop' }),
   };

@@ -29,6 +29,10 @@
 [data-game="bingo"] { --pop: #3d4db3; --deep: #252f7d; --stripe: #e0e4ff; }
 [data-game="hints"] { --pop: #7b5a00; --deep: #523b00; --stripe: #fff0b8; }
 [data-game="coin"] { --pop: #2a6f97; --deep: #134663; --stripe: #d9edf9; }
+[data-game="three"] { --pop: #b0471f; --deep: #772a0c; --stripe: #ffe5d9; }
+[data-game="top"] { --pop: #6a52c7; --deep: #43319a; --stripe: #e6e0ff; }
+[data-game="dontsay"] { --pop: #c0362c; --deep: #84201a; --stripe: #ffe1dc; }
+[data-game="spies"] { --pop: #2c6e63; --deep: #154a41; --stripe: #d8f1ec; }
 [data-game="tug"] { --pop: #8a5426; --deep: #5c3412; --stripe: #f5e6d6; }
 :root[data-game="rps"] { --sky: #ff9e57; --air: #ffe9b8; --far: #e6bd60; --near: #cf9a3f; --grass: #bd8730; }
 :root[data-game="buzzer"] { --sky: #ff8a80; --air: #ffe7d1; --far: #96d47f; --near: #5fb35c; --grass: #4d9f4e; }
@@ -590,6 +594,56 @@ label.full { width: 100%; }
 .secretcard { border: 5px dashed var(--pop); }
 .secretcard.odd { background: #fff3cf; border-color: #e2a400; }
 
+/* Three rounds, and the teams */
+.stage { gap: 6px; }
+.stage h2, .turnof { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.stage h2 { font-size: clamp(1.6rem, 6vw, 2.4rem); }
+.guessed { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+.guessed .btn { min-height: 92px; }
+.gotten { justify-content: center; }
+.gotten li { min-width: 0; max-width: 100%; }
+.tick { border: 0; background: #fff; border-radius: 50%; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; flex: none; }
+.group .stepper { margin-top: 10px; }
+
+.scores .plus { white-space: nowrap; color: #1c7434; font-weight: 900; }
+
+/* Top answers */
+.topboard { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 10px 14px; }
+.topboard li { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 66px; background: var(--deep); color: #fff; border-radius: 18px; padding: 8px 14px 8px 6px; box-shadow: 0 6px 0 rgba(51, 24, 74, .2); font: 400 clamp(1.05rem, 3vw, 1.4rem)/1.2 var(--head); }
+.topboard span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.topboard .found { background: var(--paper); color: var(--ink); animation: rise .3s; } /* Nothing that grows: it has the whole width of a phone. */
+.topboard .missed { background: #e4dcf0; color: var(--ink); }
+.worth { font-size: 1.5rem; }
+.misses { display: inline-flex; }
+
+/* Don't say it */
+.talkcard { gap: 8px; }
+.talkcard ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.talkcard li { background: #ffe5e5; color: #a3142a; border-radius: 99px; padding: 5px 16px; font: 400 1.25rem/1.25 var(--head); }
+.bell { width: 100%; min-height: 110px; }
+.bell span { min-width: 0; overflow-wrap: anywhere; }
+
+/* Word spies */
+.spyteams { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.spyteam { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; background: var(--paper); border-radius: 22px; padding: 10px 16px; border: 5px solid transparent; border-top-color: var(--c); box-shadow: 0 6px 0 rgba(51, 24, 74, .16); overflow-wrap: anywhere; }
+.spyteam.n0 { --c: #cf3144; } .spyteam.n1 { --c: #3a62cc; }
+.spyteam.on { border-color: var(--c); }
+.spyteam b { font: 400 1.15rem/1.15 var(--head); }
+.spyteam .count { color: var(--c); font-size: 2rem; }
+.spyteam small span { min-width: 0; }
+.spyteam small { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-weight: 700; min-width: 0; }
+.spyclue { gap: 4px; padding-block: 14px; }
+.spyclue .huge { font-size: clamp(1.5rem, 7vw, 3rem); }
+.spyclue .huge span { display: inline-block; background: var(--pop); color: #fff; border-radius: 14px; padding: 0 .4em; }
+.spyboard { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.spy { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 76px; min-width: 0; border: 5px solid transparent; border-radius: 16px; background: var(--paper); padding: 4px; font-weight: 800; font-size: 1.06rem; line-height: 1.15; box-shadow: 0 5px 0 rgba(51, 24, 74, .18); color: var(--ink); }
+.spy.k0 { background: #ffd3d3; border-color: #cf3144; } .spy.k1 { background: #d2e0ff; border-color: #3a62cc; } .spy.k2 { background: #efe6d2; } .spy.k3 { background: #33184a; color: #fff; }
+.spy.open { box-shadow: none; animation: plop .4s cubic-bezier(.3, 1.6, .6, 1); }
+.spy.open.k0 { background: #cf3144; color: #fff; } .spy.open.k1 { background: #3a62cc; color: #fff; } .spy.open.k2 { background: #cfc3a8; }
+.spy.open span { text-decoration: line-through; }
+.spy[aria-pressed="true"] { border-color: var(--gold); background: #fff3cf; }
+.onsky { background: rgba(255, 253, 248, .85); border-radius: 18px; padding: 6px 14px; }
+
 /* Bingo */
 .bingo { display: grid; gap: 22px; align-items: start; }
 .bingo.withcard { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); }
@@ -767,6 +821,17 @@ label.full { width: 100%; }
   .block { padding: 8px 4px; }
   .p0 .block { --medal: 72px; min-height: 122px; } .p1 .block { --medal: 56px; min-height: 104px; } .p2 .block { --medal: 46px; min-height: 84px; }
 
+  .topboard { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; gap: 9px; }
+  .topboard li { min-height: 54px; }
+  .spyboard { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .spy { min-height: 54px; font-size: 1rem; border-width: 4px; }
+  .spyteam { padding: 8px 10px; gap: 2px 6px; }
+  .spyteam { grid-template-columns: auto minmax(0, 1fr); }
+  .spyteam .count { justify-self: end; }
+  .spyteam b:not(.count) { grid-column: 1 / -1; grid-row: 2; font-size: clamp(.84rem, 4.3vw, 1.05rem); } /* Room for "Watermelons". */
+  .spychoice { position: sticky; bottom: 10px; z-index: 3; flex-wrap: nowrap; }
+  .spychoice .btn { padding: .6em 1em; font-size: 1.05rem; }
+
   .ball { --size: 132px; }
   .ball.tiny { --size: 46px; }
   .caller { gap: 10px; }
@@ -800,6 +865,7 @@ label.full { width: 100%; }
 }
 
 @media (max-width: 350px) {
+  .team h2 { font-size: .94rem; }
   .sideBtn { font-size: .95rem; padding-inline: 3px; }
   .ranking li { column-gap: 5px; padding-inline: 7px 9px; }
   .ranking li > img:nth-child(2) { width: 28px; }

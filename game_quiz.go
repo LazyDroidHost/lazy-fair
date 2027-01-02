@@ -16,6 +16,9 @@ type Quiz struct {
 	EndsAt    int64
 	Answers   map[string]Answer
 	Scores    map[string]int
+	Teams     bool           // The teams of the room play against each other.
+	Points    map[string]int // By the names of the teams.
+	Plus      map[string]int // What the last question brought them.
 }
 
 type Question struct {
@@ -78,18 +81,48 @@ func cleanQuestions(questions []Question, finished bool) ([]Question, error) {
 	return clean, nil
 }
 
-func (g *Quiz) ask(i int) {
+func (g *Quiz) ask(r *Room, i int) {
+	if g.Teams {
+		r.gather()
+	}
 	g.At, g.Phase, g.Answers = i, "ask", map[string]Answer{}
 	g.Round++
 	g.OpenAt = now() + quizReading
 	g.EndsAt = g.OpenAt + int64(g.Questions[i].Seconds)*1000
 }
 
-func (g *Quiz) reveal() {
+func (g *Quiz) reveal(r *Room) {
 	for id, answer := range g.Answers {
 		g.Scores[id] += answer.Points
 	}
+	if g.Teams {
+		g.share(r)
+	}
 	g.Phase = "show"
+}
+
+// share gives each team the average of its people, so the teams don't have to be equal. Who isn't here doesn't count, and neither does the host.
+func (g *Quiz) share(r *Room) {
+	g.Plus = map[string]int{}
+	for _, team := range r.teams() {
+		sum, n := 0, 0
+		for _, id := range team.IDs {
+			m := r.member(id)
+			if answer, answered := g.Answers[id]; answered || m != nil && !m.Host && r.online(m) {
+				sum += answer.Points
+				n++
+			}
+		}
+		g.Plus[team.Name] = (sum + n/2) / max(n, 1)
+		g.Points[team.Name] += g.Plus[team.Name]
+	}
+}
+
+// remixed is when the teams are gone. Then everybody plays on for themselves.
+func (g *Quiz) remixed() {
+	if g.Phase != "setup" {
+		g.Teams = false
+	}
 }
 
 func (g *Quiz) act(r *Room, m *Member, a Action) error {
@@ -112,13 +145,17 @@ func (g *Quiz) act(r *Room, m *Member, a Action) error {
 				return nil
 			}
 		}
-		g.reveal()
+		g.reveal(r)
 		return nil
 	}
 	if !m.Host {
 		return nil
 	}
 	switch a.Do {
+	case "teams":
+		if g.Phase == "setup" {
+			g.Teams = a.On
+		}
 	case "save":
 		if g.Phase != "setup" {
 			return nil
@@ -143,28 +180,33 @@ func (g *Quiz) act(r *Room, m *Member, a Action) error {
 			return oops("Nobody has joined yet.")
 		}
 		g.Questions, g.Scores = questions, map[string]int{}
-		g.ask(0)
+		g.Teams = g.Teams && len(r.teams()) > 1
+		g.Points, g.Plus = map[string]int{}, nil
+		g.ask(r, 0)
 	case "skip":
 		if g.Phase == "ask" && a.Round == g.Round {
-			g.reveal()
+			g.reveal(r)
 		}
 	case "next":
 		if g.Phase != "show" || a.Round != g.Round {
 			return nil
 		}
 		if g.At+1 < len(g.Questions) {
-			g.ask(g.At + 1)
+			g.ask(r, g.At+1)
 		} else {
 			g.Phase = "over"
+			if g.Teams {
+				r.award(g.Points)
+			}
 		}
 	case "stop":
-		*g = Quiz{Phase: "setup", Round: g.Round + 1, Questions: g.Questions}
+		*g = Quiz{Phase: "setup", Round: g.Round + 1, Questions: g.Questions, Teams: g.Teams}
 	}
 	return nil
 }
 
 func (g *Quiz) view(r *Room, m *Member) any {
-	view := map[string]any{"phase": g.Phase, "round": g.Round, "total": len(g.Questions)}
+	view := map[string]any{"phase": g.Phase, "round": g.Round, "total": len(g.Questions), "teams": g.Teams}
 	if g.Phase == "setup" {
 		if m.Host {
 			view["questions"] = g.Questions
@@ -186,6 +228,12 @@ func (g *Quiz) view(r *Room, m *Member) any {
 	}
 	slices.SortStableFunc(ranking, func(a, b score) int { return cmp.Compare(b.Score, a.Score) })
 	view["ranking"] = ranking
+	if g.Teams {
+		view["scores"], view["won"] = g.Points, list(best(g.Points))
+		if g.Phase == "show" {
+			view["plus"] = g.Plus
+		}
+	}
 	if g.Phase == "over" {
 		return view
 	}
@@ -220,4 +268,4 @@ func (g *Quiz) next() int64 {
 	return 0
 }
 
-func (g *Quiz) wake(r *Room, at int64) { g.reveal() }
+func (g *Quiz) wake(r *Room, at int64) { g.reveal(r) }

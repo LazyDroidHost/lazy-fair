@@ -896,3 +896,262 @@ func TestCoin(t *testing.T) {
 	want(t, "phase after the winner has left", g.Phase, "setup")
 	p.fails("nobody is here", 0, Action{Do: "start", Round: g.Round})
 }
+
+// points are those of a team of the room.
+func (p *play) points(name string) int {
+	p.t.Helper()
+	team := p.room.team(name)
+	if team == nil {
+		p.t.Fatalf("no team %q", name)
+	}
+	return team.Points
+}
+
+func TestTeams(t *testing.T) {
+	p := newPlay(t, "groups", 6)
+	p.do(0, Action{Do: "shuffle", N: 2})
+	names := []string{}
+	for _, team := range p.room.teams() {
+		names = append(names, team.Name)
+	}
+	want(t, "teams", len(names), 3)
+	p.do(0, Action{Do: "points", Value: names[2], N: 50})
+	p.do(0, Action{Do: "points", Value: names[2], N: 1})
+	p.do(0, Action{Do: "points", Value: names[0], N: -1})
+	want(t, "points from the host", p.points(names[2]), 2)
+	want(t, "no points", p.points(names[0]), 0)
+	p.do(0, Action{Do: "points", Value: "Nobody", N: 1})
+	if !strings.Contains(p.sees(3), `"points":2`) {
+		t.Error("the points don't reach the guests")
+	}
+
+	// Tug of War takes the teams of the room.
+	p.do(0, Action{Do: "goto", Game: "tug"})
+	g := p.room.Tug
+	want(t, "who pulls", g.names(p.room), [2]string{names[0], names[1]})
+	p.do(0, Action{Do: "mix"})
+	want(t, "mixing teams of the room", len(g.Teams[0]), 0)
+	p.do(0, Action{Do: "team", Value: names[2]})
+	p.do(0, Action{Do: "team", Value: names[2]}) // Two taps.
+	p.do(0, Action{Do: "team", Value: "Nobody"})
+	want(t, "who pulls", g.names(p.room), [2]string{names[1], names[2]})
+	pull := func(side int) {
+		p.t.Helper()
+		p.do(0, Action{Do: "start", Round: g.Round})
+		p.at = g.OpenAt + 1000
+		p.do(p.index(g.Teams[side][0]), Action{Do: "pull", N: 5, Round: g.Round})
+		p.wakeAt(g.EndsAt + tugLate)
+		want(t, "winner", g.Winner, side)
+	}
+	p.do(0, Action{Do: "out", ID: p.room.team(names[1]).IDs[0], On: true})
+	p.room.join("Late", "owl") // Names[1] has one who plays, so it's the smallest.
+	pull(1)
+	want(t, "points for a win", p.points(names[2]), 2+tugWorth)
+	want(t, "wins of its own teams", g.Wins, [2]int{})
+	want(t, "the late one has a team", slices.Contains(p.room.team(names[1]).IDs, p.id(7)), true)
+	want(t, "the late one pulls", slices.Contains(g.Teams[0], p.id(7)), true)
+	want(t, "who sits out pulls", len(g.Teams[0]), 2)
+	p.do(0, Action{Do: "new"})
+	want(t, "points after starting over", p.points(names[2]), 2+tugWorth)
+	want(t, "the same two", g.names(p.room), [2]string{names[1], names[2]})
+	p.do(0, Action{Do: "own", On: true})
+	p.do(0, Action{Do: "mix"})
+	want(t, "everybody pulls", len(g.Teams[0])+len(g.Teams[1]), 6)
+	pull(0)
+	want(t, "wins of its own teams", g.Wins, [2]int{1, 0})
+	want(t, "points of the room", p.points(names[0])+p.points(names[1])+p.points(names[2]), 2+tugWorth)
+	p.do(0, Action{Do: "own"})
+
+	// Mixing again in the middle of it is the end of all points.
+	p.do(0, Action{Do: "start", Round: g.Round})
+	p.do(0, Action{Do: "goto", Game: "groups"})
+	p.do(0, Action{Do: "shuffle", N: 3, Round: p.room.Groups.Round})
+	want(t, "phase", g.Phase, "setup")
+	want(t, "teams", len(p.room.teams()), 2)
+	for _, team := range p.room.teams() {
+		want(t, "points", team.Points, 0)
+	}
+	p.do(0, Action{Do: "clear"})
+	p.do(0, Action{Do: "goto", Game: "tug"})
+	want(t, "no teams of the room", g.names(p.room), [2]string{})
+	if teams := g.teams(p.room); len(teams[0])+len(teams[1]) != 6 {
+		t.Error("it doesn't draw its own")
+	}
+}
+
+func TestThree(t *testing.T) {
+	p := newPlay(t, "three", 5)
+	g := p.room.Three
+	write := func(who int, words ...string) { p.do(who, Action{Do: "write", Choices: words}) }
+	p.fails("no words", 1, Action{Do: "write", Choices: []string{" "}})
+	write(0, "secret of a host who doesn't play")
+	want(t, "words of the host", len(g.Sheets), 0)
+	p.do(0, Action{Do: "each", N: 9})
+	want(t, "words each", g.Each, threeMost)
+	write(1, "Pizza", "", " Bear  trap ", "a", "b", "c", "d")
+	want(t, "words of one", len(g.Sheets[p.id(1)]), threeMost)
+	write(1, "Pizza", "Bear trap")
+	write(2, "pizzas", "Moon")
+	write(3, "Zebra")
+	if s := p.sees(0) + p.sees(2); strings.Contains(s, "Bear") || strings.Contains(s, "Zebra") {
+		t.Error("the words of others can be seen")
+	}
+	p.fails("no teams", 0, Action{Do: "start"})
+	p.do(0, Action{Do: "goto", Game: "groups"})
+	p.do(0, Action{Do: "shuffle", N: 2})
+	p.do(0, Action{Do: "goto", Game: "three"})
+	p.fails("a team of one", 0, Action{Do: "start"})
+	p.do(0, Action{Do: "goto", Game: "groups"})
+	p.do(0, Action{Do: "shuffle", N: 2, On: true, Round: 1})
+	p.do(0, Action{Do: "goto", Game: "three"})
+	want(t, "the words are still there", len(g.Sheets), 3)
+	p.do(1, Action{Do: "start"})
+	want(t, "phase after a guest wants to start", g.Phase, "write")
+	p.do(0, Action{Do: "start", Seconds: 30, Round: g.Round})
+	want(t, "words without the same ones", len(g.Words), 4)
+	want(t, "phase", g.Phase, "ready")
+
+	one := g.Team
+	speaker := func() int { return p.index(g.Speaker) }
+	want(t, "the speaker is in the team", slices.Contains(p.room.team(one).IDs, g.Speaker), true)
+	first := g.Speaker
+	p.do(0, Action{Do: "other", Round: g.Round})
+	if g.Speaker == first || g.Team != one {
+		t.Error("nobody else explains")
+	}
+	want(t, "who was skipped has a turn later", slices.Contains(g.Had, first), false)
+	for who := range p.room.Members {
+		if who != speaker() {
+			p.do(who, Action{Do: "go", Round: g.Round})
+		}
+	}
+	want(t, "phase after others are ready", g.Phase, "ready")
+	p.do(speaker(), Action{Do: "go", Round: g.Round})
+	want(t, "phase", g.Phase, "play")
+	word := g.Pile[0]
+	for who := range p.room.Members {
+		want(t, fmt.Sprint("who sees the word: ", who), strings.Contains(p.sees(who), fmt.Sprintf("%q", word)), who == speaker())
+	}
+	p.do(speaker(), Action{Do: "pass", Round: g.Round, N: g.Card})
+	want(t, "the word after passing", g.Pile[len(g.Pile)-1], word)
+	card := g.Card
+	p.do(speaker(), Action{Do: "got", Round: g.Round, N: card})
+	p.do(speaker(), Action{Do: "got", Round: g.Round, N: card}) // Two taps.
+	p.do(0, Action{Do: "got", Round: g.Round, N: g.Card})
+	want(t, "points", g.Scores[one], 1)
+	p.at = g.EndsAt + 1
+	p.do(speaker(), Action{Do: "got", Round: g.Round, N: g.Card})
+	want(t, "points after the time", g.Scores[one], 1)
+	p.wakeAt(g.EndsAt + votesLate)
+	want(t, "phase", g.Phase, "show")
+	p.do(0, Action{Do: "mark", Round: g.Round})
+	p.do(0, Action{Do: "mark", Round: g.Round})
+	want(t, "points after it doesn't count", g.Scores[one], 0)
+	want(t, "words that are left", len(g.Pile), 4)
+	p.do(0, Action{Do: "mark", Round: g.Round, On: true})
+	want(t, "points", g.Scores[one], 1)
+	want(t, "words that are left", len(g.Pile), 3)
+
+	p.do(0, Action{Do: "next", Round: g.Round})
+	two := g.Team
+	want(t, "the other team", two != one, true)
+	all := func() {
+		t.Helper()
+		p.do(speaker(), Action{Do: "go", Round: g.Round})
+		for g.Phase == "play" {
+			if len(g.Pile) == 1 {
+				p.fails("passing the last word", speaker(), Action{Do: "pass", Round: g.Round, N: g.Card})
+			}
+			p.do(speaker(), Action{Do: "got", Round: g.Round, N: g.Card})
+		}
+	}
+	all()
+	want(t, "stage until the host goes on", g.Stage, 1)
+	p.do(0, Action{Do: "next", Round: g.Round})
+	want(t, "stage", g.Stage, 2)
+	want(t, "all words again", len(g.Pile), 4)
+	want(t, "the turns go on", g.Team, one)
+
+	// Too soon, and back again. The points of the room come and go with it.
+	p.do(speaker(), Action{Do: "go", Round: g.Round})
+	p.do(0, Action{Do: "stop", Round: g.Round})
+	p.do(0, Action{Do: "finish"})
+	p.do(0, Action{Do: "finish"})
+	want(t, "points of the room", p.points(two), teamsGame)
+	p.do(0, Action{Do: "resume"})
+	want(t, "points of the room", p.points(two), 0)
+	p.do(0, Action{Do: "next", Round: g.Round})
+	want(t, "team", g.Team, two)
+
+	// Who explains leaves the room.
+	gone := speaker()
+	p.do(speaker(), Action{Do: "go", Round: g.Round})
+	p.do(0, Action{Do: "kick", ID: p.id(gone)})
+	want(t, "phase without the speaker", g.Phase, "show")
+	p.sees(0)
+	p.do(0, Action{Do: "next", Round: g.Round})
+	all()
+	p.do(0, Action{Do: "next", Round: g.Round})
+	want(t, "stage", g.Stage, 3)
+	all()
+	won := g.Team
+	g.Scores = map[string]int{one: 5, two: 5}
+	p.do(0, Action{Do: "next", Round: g.Round})
+	want(t, "phase", g.Phase, "over")
+	want(t, "both have won", p.points(one)+p.points(two), 2*teamsGame)
+	p.do(0, Action{Do: "resume"})
+	want(t, "phase after the real end", g.Phase, "over")
+	_ = won
+	p.do(0, Action{Do: "new"})
+	want(t, "words", len(g.Sheets)+len(g.Words), 0)
+	want(t, "points of the room stay", p.points(one), teamsGame)
+}
+
+func TestThreeTurns(t *testing.T) {
+	p := newPlay(t, "groups", 7)
+	p.do(0, Action{Do: "shuffle", N: 3, On: true})
+	p.do(0, Action{Do: "goto", Game: "three"})
+	g := p.room.Three
+	p.do(1, Action{Do: "write", Choices: []string{"one", "two", "three", "four"}})
+	p.do(0, Action{Do: "start"})
+	team, explained := "", map[string]int{}
+	for range 24 {
+		want(t, "the teams take turns", g.Team != team, true)
+		team = g.Team
+		explained[g.Speaker]++
+		p.do(p.index(g.Speaker), Action{Do: "go", Round: g.Round})
+		p.wakeAt(g.EndsAt + votesLate)
+		p.do(0, Action{Do: "next", Round: g.Round})
+	}
+	for id, n := range explained {
+		if size := len(p.room.team(func() string {
+			for _, team := range p.room.teams() {
+				if slices.Contains(team.IDs, id) {
+					return team.Name
+				}
+			}
+			return ""
+		}()).IDs); n != 12/size {
+			t.Errorf("somebody in a team of %d explained %d times of 12", size, n)
+		}
+	}
+	// A team without two people who are here waits, and without any team, nothing changes.
+	away := p.room.team(team).IDs
+	for c := range p.room.conns {
+		if slices.Contains(away, c.member.ID) {
+			delete(p.room.conns, c)
+		}
+	}
+	p.do(0, Action{Do: "other", Round: g.Round})
+	p.do(p.index(g.Speaker), Action{Do: "go", Round: g.Round})
+	p.do(0, Action{Do: "stop", Round: g.Round})
+	p.do(0, Action{Do: "next", Round: g.Round})
+	want(t, "team", g.Team != team, true)
+	p.do(p.index(g.Speaker), Action{Do: "go", Round: g.Round})
+	p.do(0, Action{Do: "stop", Round: g.Round})
+	clear(p.room.conns)
+	round := g.Round
+	p.fails("nobody is here", 0, Action{Do: "next", Round: round})
+	want(t, "phase", g.Phase, "show")
+	want(t, "round", g.Round, round)
+}

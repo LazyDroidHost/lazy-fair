@@ -2,7 +2,7 @@
 
 <p align="center"><strong>A little funfair in everybody's pocket.</strong></p>
 
-<p align="center">Eighteen party games for your pub quiz, your team meeting or your family dinner.<br>
+<p align="center">Twenty-two party games for your pub quiz, your team meeting or your family dinner.<br>
 Open a room, show the QR code, and play. <strong>No app, no accounts, no ads.</strong></p>
 
 <p align="center"><img src="docs/images/hero.webp" alt="LazyFair on a big screen, with a QR code and a Ferris wheel full of animals, and on two phones: a quiz question, and a big red buzzer." width="860"></p>
@@ -18,20 +18,24 @@ Open a room, show the QR code, and play. <strong>No app, no accounts, no ads.</s
 | Booth | What happens |
 | --- | --- |
 | 🚨 **First to Buzz** | Everybody gets a big red button. You get the ranking of each round, down to the millisecond |
-| 🧠 **Quiz Show** | Your questions, 2 to 4 choices, and more points for fast right answers. Ends on a podium |
+| 🧠 **Quiz Show** | Your questions, 2 to 4 choices, and more points for fast right answers. Everybody for themselves, or team against team |
 | 🎨 **Doodle Guess** | One draws, and the lines show up on all screens at once. Everybody else types what it could be |
 | 🤥 **Two Truths and a Lie** | Everybody writes three things about themselves. Who finds the lie? |
 | 🐑 **Odd One Out** | All know the secret word, except one. One hint each, and then you vote |
 | 💡 **One Hint Each** | One of you looks for the secret word, and everybody else writes one hint. The same hint twice? Both are gone. You win or lose together |
+| 📣 **Three Rounds** | For teams. Everybody writes words, and the teams guess them three times: explained, with only one word, and acted out |
+| 📋 **Top Answers** | For teams. Why are people late for work? Six answers are hidden, and the best one is worth the most |
+| 🤫 **Don't Say It** | For teams. Explain a banana, but not with *yellow*, *fruit*, *monkey*, *peel* or *bent*. The others press the bell |
+| 🥷 **Word Spies** | Two teams look for their words among 24. Only the chiefs know where they are, and one word is a trap |
 | 👀 **Who's Most Likely To…?** | One question, and everybody votes for somebody. Nobody sees who voted for whom |
 | ⚖️ **This or That** | Pizza or tacos? Everybody's animal runs to one side |
 | 📊 **Quick Poll** | Ask the room, with 2 to 20 choices. Your guests can add their own, if you let them |
 | 🎱 **Bingo** | A card on every phone. You draw the numbers, or they come by themselves |
-| 💪 **Tug of War** | Two teams tap as fast as they can, and the rope moves live |
+| 💪 **Tug of War** | Two teams tap as fast as they can, and the rope moves live. With your teams from Group Mixer, or with new ones |
 | 🎯 **Closest Guess** | How many candies are in the jar? The closest number wins, and if two are as close, the faster one |
 | 🪙 **Heads or Tails** | Pick a side, and the coin flies. Whoever is wrong is out, and the last one standing wins. For 2 people or 100 |
 | 🎡 **Spin the Wheel** | Picks one person: for the raffle, for who goes first, or for who does the dishes |
-| 🌮 **Group Mixer** | Teams by pure chance. You could end up with the Wobbly Tacos |
+| 🌮 **Group Mixer** | Teams by pure chance. You could end up with the Wobbly Tacos. They stay together for all team games, with one scoreboard |
 | 🦆 **Who Goes When** | Gets all your ducks in a row, in a random order |
 | ✂️ **Rock Paper Scissors** | Two fight, everybody else cheers |
 | 🎅 **Instant Santa** | Secret Santa without the hat and the paper slips: wish lists with links, one tap to draw, and nobody knows who got whom. Not even the host |

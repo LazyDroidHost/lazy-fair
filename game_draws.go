@@ -73,7 +73,7 @@ func (g *Wheel) left(r *Room, id string) {
 func (g *Wheel) next() int64       { return 0 }
 func (g *Wheel) wake(*Room, int64) {}
 
-// Groups puts everybody into random groups.
+// Groups puts everybody into random groups. They are also the teams of the room, see teams.go.
 type Groups struct {
 	Size   int
 	Fewer  bool // If it doesn't work out: fewer and bigger groups, instead of more and smaller ones.
@@ -86,6 +86,7 @@ type Group struct {
 	Name    string   `json:"name"`
 	Picture string   `json:"picture"`
 	IDs     []string `json:"ids"`
+	Points  int      `json:"points"` // From all team games.
 }
 
 var (
@@ -129,14 +130,18 @@ func (g *Groups) act(r *Room, m *Member, a Action) error {
 		g.Groups = makeGroups(ids, g.Size, g.Fewer)
 		g.Round++
 		g.At = now()
+		r.remixed()
+	case "points": // For what LazyFair doesn't know, such as a game of darts.
+		r.gets(a.Value, min(max(a.N, -1), 1))
 	case "clear":
 		*g = Groups{Size: g.Size, Fewer: g.Fewer, Round: g.Round + 1}
+		r.remixed()
 	}
 	return nil
 }
 
 func (g *Groups) view(r *Room, m *Member) any {
-	return map[string]any{"size": g.Size, "fewer": g.Fewer, "round": g.Round, "at": g.At, "groups": g.Groups, "pool": r.drawable()}
+	return map[string]any{"size": g.Size, "fewer": g.Fewer, "round": g.Round, "at": g.At, "pool": r.drawable()}
 }
 
 func (g *Groups) left(r *Room, id string) {

@@ -1,4 +1,5 @@
-import { html, useState, useEffect, useRef, useDo, useClock, sound, store, many, shake, confetti, Pic, Face, Button, Countdown, StartOver, Podium, places, Dialog, Waiting, medal } from '../lib.js';
+import { html, useState, useEffect, useRef, useDo, useClock, sound, store, many, shake, confetti, Pic, Face, Button, Choice, Countdown, StartOver, Podium, places, Dialog, Waiting, medal } from '../lib.js';
+import { GameScores, TeamScores, TeamWin, cheer } from '../teams.js';
 
 // Each choice has a fruit, so nobody has to rely on the color.
 const FRUITS = [['i/strawberry', 'red'], ['i/blueberries', 'blue'], ['i/lemon', 'yellow'], ['i/kiwi-fruit', 'green']];
@@ -73,6 +74,8 @@ function Editor({ room }) {
   const move = (i, by) => { const next = [...questions]; [next[i], next[i + by]] = [next[i + by], next[i]]; change(next); };
   const guests = room.people.filter((p) => !p.host).length;
   return html`<div class="editor" onFocusOut=${save}>
+    ${room.teams.length > 1 && html`<section class="panel center"><h2>Who plays?</h2><${Choice} label="Who plays" value=${room.view.teams} onChange=${(on) => room.act('teams', { on })} options=${[[false, 'Everybody for themselves'], [true, 'Your teams']]} />
+      ${room.view.teams && html`<p>Everybody answers on their own phone. A team gets the average of its people, so the teams don't have to be equal.</p>`}</section>`}
     <div class="row middle"><${Button} kind="small plain" onClick=${() => setAsText(true)}><${Pic} of="i/memo" size="26" />Paste or copy as text<//></div>
     ${questions.map((q, i) => html`<section class="panel card" key=${i}><h2>Question ${i + 1}</h2>
       <textarea rows="2" maxlength="300" aria-label=${`Question ${i + 1}`} placeholder="What do you want to know?" value=${q.text} onInput=${(e) => edit(i, { text: e.target.value }, true)}></textarea>
@@ -112,12 +115,13 @@ export function Quiz({ room }) {
   useDo(view.phase + view.round, () => {
     if (view.phase === 'show' && !isHost) { if (view.points > 0) confetti(); else sound.sad(); }
     if (view.phase === 'show' && isHost) sound.win();
-    if (view.phase === 'over') confetti(['i/trophy', 'i/star', 'i/1st-place-medal']);
+    if (view.phase === 'over' && view.teams) cheer(room, view.won); else if (view.phase === 'over') confetti(['i/trophy', 'i/star', 'i/1st-place-medal']);
   });
   if (view.phase === 'setup') return isHost ? html`<${Editor} room=${room} />` : html`<${Waiting} of="i/brain" title="Warm up your brain">${room.host.name} is getting the questions ready.<//>`;
+  const inTeams = { ...room, view: { ...view, teams: room.teams.map((t) => t.name) } };
   if (view.phase === 'over') {
-    return html`<${Podium} room=${room} people=${view.ranking} />
-      ${view.ranking.length > 3 && html`<section class="panel"><${Scores} room=${room} top=${isHost ? 500 : 10} /></section>`}
+    return html`${view.teams ? html`<${TeamWin} room=${room} won=${view.won} /><${GameScores} room=${inTeams} title="This quiz" /><${TeamScores} room=${room} />` : html`<${Podium} room=${room} people=${view.ranking} />`}
+      ${(view.teams || view.ranking.length > 3) && html`<section class="panel">${view.teams && html`<h2>The best brains</h2>`}<${Scores} room=${room} top=${isHost ? 500 : 10} /></section>`}
       ${isHost && html`<${StartOver} kind="big" onClick=${() => room.act('stop')} />`}`;
   }
 
@@ -137,6 +141,7 @@ export function Quiz({ room }) {
       ${shown && !isHost && html`<h2>${view.points > 0 ? `Right! +${view.points}` : view.mine === undefined ? 'Too slow!' : 'Nope!'}</h2>`}
     </div>
     ${isHost && html`<div class="row middle">${shown ? html`<${Button} kind="big" onClick=${() => room.act('next', { round: view.round })}>${view.at + 1 < view.total ? 'Next question' : 'And the winner is…'}<//>` : html`<${Button} kind="small plain" onClick=${() => room.act('skip', { round: view.round })}>Show the answer now<//>`}</div>`}
-    ${shown && html`<section class="panel"><${Scores} room=${room} /></section>`}
+    ${shown && view.teams && html`<${GameScores} room=${inTeams} title="The teams" plus=${view.plus} />`}
+    ${shown && html`<section class="panel">${view.teams && html`<h2>The best brains</h2>`}<${Scores} room=${room} /></section>`}
     ${isHost && html`<${StartOver} sure="Go back to the questions? All points are gone." onClick=${() => room.act('stop')} />`}`;
 }

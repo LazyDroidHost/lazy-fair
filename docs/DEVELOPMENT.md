@@ -35,12 +35,14 @@ their pictures in `browser-test/shots` and `browser-test/shots-phones`. **Look a
 | `main.go` | Starts and stops it, and reads the settings |
 | `hub.go` | All rooms: saves them, and deletes the old ones |
 | `room.go` | One room: its members, what they may do, and what each of them gets to see |
+| `teams.go` | The teams from Group Mixer, and their points, for all team games |
 | `conn.go` | One open page: its WebSocket, and how far away it is |
 | `site.go` | Everything else over HTTP: the files, opening and joining, the QR code, the limits |
-| `game_*.go` | The rules of each game. `words.go` has the words for Doodle Guess, Odd One Out and One Hint Each |
+| `game_*.go` | The rules of each game. `words.go` has the words for Doodle Guess, Odd One Out and One Hint Each, and `words_teams.go` the questions, cards and words of the team games |
 | `dice.go` | Where all chance comes from. Draw with `dice`, never with `rand` itself: a test checks that |
 | `web/js/app.js` | The pages around the games |
 | `web/js/lib.js`, `web/js/net.js` | What all games share, and the connection |
+| `web/js/teams.js` | What the team games share |
 | `web/js/games/*.js` | The page of each game |
 | `web/style.css` | The looks. Each booth has colors of its own at the top |
 | `deploy/`, `Dockerfile` | For [containers](CONTAINERS.md) |
@@ -68,7 +70,16 @@ The pages use [Preact and htm](https://github.com/developit/htm), in one small f
 2. In `room.go`, add it to `Room`, to `game` and to `started`. Fields that start with a capital letter are saved.
 3. Write `web/js/games/yours.js`, and add it to `GAMES` in `web/js/app.js`, with `draws: true` if only those play who take part (`inDraws`).
 4. Give it colors at the top of `web/style.css`.
-5. Add tests to `booths_test.go`, and a round to `browser-test/play.js`.
+5. Add tests to `booths_test.go`, or to `teams_test.go` for a team game, and a round to `browser-test/play.js`.
+
+**For a team game**, take the teams from `teams.go` instead of drawing some:
+
+- `r.gather()` at the start puts those who came late into a team. `r.here(name)` are those who can play right now.
+- `Turns` is for games in which one team after the other plays. `r.pair(names)` is for two teams against each other.
+- `r.award(scores)` gives the points of the room to the best team. Do it once, at the end.
+- Write a `remixed()`: somebody can mix again in the middle of your game.
+- The pages have `room.teams` and `room.team(name)`, and `web/js/teams.js` has the parts to build them from. Add the game to `PLAY` in `web/js/games/groups.js`.
+- Send lists with `list(…)`, because an empty one would be `null` on the pages.
 
 **Be careful with fields that exist already.** Rooms from before an update are read with the new version.
 

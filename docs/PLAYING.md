@@ -4,11 +4,13 @@ How a room works, and what each booth can do.
 
 - [Open a room](#open-a-room)
 - [The booths](#the-booths): [First to Buzz](#first-to-buzz) · [Quiz Show](#quiz-show) · [Doodle Guess](#doodle-guess) ·
-  [Two Truths and a Lie](#two-truths-and-a-lie) · [Odd One Out](#odd-one-out) · [One Hint Each](#one-hint-each) · [Who's Most Likely To…?](#whos-most-likely-to) ·
+  [Two Truths and a Lie](#two-truths-and-a-lie) · [Odd One Out](#odd-one-out) · [One Hint Each](#one-hint-each) · [Three Rounds](#three-rounds) · [Top Answers](#top-answers) ·
+  [Don't Say It](#dont-say-it) · [Word Spies](#word-spies) · [Who's Most Likely To…?](#whos-most-likely-to) ·
   [This or That](#this-or-that) · [Quick Poll](#quick-poll) · [Bingo](#bingo) · [Tug of War](#tug-of-war) · [Closest Guess](#closest-guess) ·
   [Heads or Tails](#heads-or-tails) ·
   [Spin the Wheel](#spin-the-wheel) · [Group Mixer](#group-mixer) · [Who Goes When](#who-goes-when) ·
   [Rock Paper Scissors](#rock-paper-scissors) · [Instant Santa](#instant-santa)
+- [Teams](#teams)
 - [If something goes wrong](#if-something-goes-wrong)
 
 ## Open a room
@@ -91,6 +93,9 @@ Questions with two to four choices, for everybody at once.
 
 <img src="images/quiz.webp" alt="The quiz page of the host after a question: how many chose each answer, and who is in the lead." width="720">
 
+**Teams against each other?** Once you have [teams](#teams), choose **Your teams** above the questions. Everybody still answers on their own phone, and a team gets the
+average of its people, so the teams don't have to be equal. Whoever isn't here doesn't cost their team anything. The best team gets 3 points for the team scores.
+
 A quiz can have up to 100 questions. Your browser remembers the last one that you wrote, also for your next room.
 
 ### Doodle Guess
@@ -154,6 +159,87 @@ For three players or more, and all of you are one team. One player looks for a s
 - A hint can't have the secret word in it. Capital letters, and an extra s at the end, make no difference.
 - You as the host don't see the word, so you can show the page on a big screen. If you're playing too, you do. Then keep your page to yourself.
 
+### Three Rounds
+
+A game for [teams](#teams), with at least two players in each. All of you guess the same words three times, and it gets harder each time.
+
+1. Everybody writes **3 words**: things, animals, places, or people that all of you know. You can change that to anything from 1 to 5.
+2. No teams yet? Tap **To the Group Mixer**, and come back. What people have written stays.
+3. Tap **Start the first round**. One player from each team in turn sees the words on their phone, and the rest of their team guesses out loud.
+4. **They got it!** brings the next word, and **Skip** puts one back. When the time is over, it's the turn of the next team.
+5. A round ends when no words are left. Then all of them come back for the next one:
+
+| Round | What is allowed |
+| --- | --- |
+| **1. Explain it** | Say whatever you like, but not the word, or a part of it |
+| **2. Only one word** | One single word for each |
+| **3. Act it out** | No talking and no sounds |
+
+<img src="images/three.webp" alt="The Spicy Mushrooms have won, with 13 words against 8." width="720">
+
+- **Each word is a point in the game.** The team with the most wins, and gets 3 points for the [team scores](#teams). If two have equally many, both do.
+- **A turn takes 45 seconds**, unless you change it, or anything from 10 to 300.
+- **Something didn't count?** After each turn, you as the host can tap the mark of a word. Then it goes back to the others.
+- **Somebody can't, or doesn't want to?** Tap **Somebody else from this team**. Otherwise, everybody in a team explains once before somebody does it again.
+- Only the one who explains sees the word. You as the host don't, so you can show the page on a big screen.
+- Did two people write the same word? It's in the game once.
+- **Finish** ends it earlier. Too soon? Tap **Keep playing**.
+
+### Top Answers
+
+A game for [teams](#teams). *Why are people late for work?* Each question has six hidden answers, and the best one is worth the most.
+
+1. Tap **Ask the first question**. Chance picks the team that begins.
+2. The teams take turns with **one answer each**. Talk it over, and then one of you types it. The first answer that comes from a team counts.
+3. A right one turns up on the board: 6 points for the best answer, and down to 1 for the last.
+4. **After two wrong answers, a team is out** until the next question. When all are out, or nothing is hidden anymore, everybody sees the rest.
+5. **Next question** goes on, and another team begins. **Finish** ends the game, and the best team gets 3 points for the team scores. Too soon? Tap **Keep playing**.
+
+<img src="images/top.webp" alt="What do people put in their coffee? Milk is on the board, and five answers are still hidden." width="720">
+
+- There are 40 questions. **Their order is what LazyFair thinks**, not a real survey. So feel free to complain!
+- Other words for the same thing work, too, and so do small typos.
+- They have 30 seconds for each answer, unless you change it, or anything from 5 to 300. Without the time limit, **They don't know** goes on.
+- The hidden answers aren't on your page either, so you can play along.
+
+### Don't Say It
+
+A game for [teams](#teams), with at least two players in each. How do you explain a banana without *yellow*, *fruit*, *monkey*, *peel* and *bent*?
+
+1. Choose how many **turns each team has**: 3, unless you change it, or anything from 1 to 10.
+2. Tap **Start with a team**. One player gets the card, and the rest of their team guesses out loud.
+3. **They got it!** is a point and brings the next card. **Skip** costs nothing but time.
+4. **The other teams see the card, too.** As soon as they hear a forbidden word, they press the bell, and the card is gone.
+5. When all turns are over, the best team gets 3 points for the team scores.
+
+<img src="images/dontsay.webp" alt="After a turn: one word counts, and one had a forbidden word." width="720">
+
+- **A turn takes 60 seconds**, unless you change it, or anything from 10 to 300.
+- **The bell was wrong, or nobody pressed it?** After each turn, you as the host can tap the mark of a word.
+- A part of a forbidden word counts as well, and so does the word itself. LazyFair doesn't listen, so you have to agree on that.
+- If you only run the big screen, you don't see the cards, because everybody could read them there.
+
+### Word Spies
+
+For two of your [teams](#teams), with at least two players in each. With more teams, you choose who plays, and the others watch.
+
+There are 24 words on the table. Nine belong to the team that begins, eight to the other one, six to nobody, and **one is a trap**. Only the **chief** of each
+team knows which is which.
+
+1. Tap **Put the words on the table**. Chance picks the chiefs and the team that begins.
+2. The chief types **one word and a number**: *sea, 3* could be for *shark*, *island* and *submarine*.
+3. Their team talks it over, taps a word, and then **Turn over**. If it's theirs, they can go on, up to one more than the number. Or they tap **Enough**.
+4. A word of nobody, or of the others, ends the turn. **Whoever turns over the trap has lost at once.**
+5. The first team without hidden words wins, and gets 3 points for the team scores. **Play again** brings new words and new chiefs.
+
+<img src="images/spies.webp" alt="24 words, the clue of the chief, and two words that are turned over already." width="720">
+
+- The clue can't be a word from the table, or have one in it.
+- Chiefs should keep their phone to themselves, and their face straight.
+- **Somebody takes forever?** Switch on **Time limit**: 90 seconds for the clue and for the guesses, or anything from 5 to 300. Or tap **End this turn**.
+- As long as nobody guesses, **Another chief** chooses somebody else.
+- The big screen only shows what everybody may know.
+
 ### Who's Most Likely To…?
 
 *…get lost in a supermarket?* Take one of the 40 ideas, or type your own. Everybody votes for a person, and whoever has the most votes gets the stage.
@@ -215,13 +301,15 @@ LazyFair checks each card, so there are no wrong bingos. People who need equally
 
 Two teams, one rope. Everybody taps as fast as they can.
 
-1. The teams are drawn by chance. Tap **Mix the teams** for others.
+1. Do you have [teams](#teams)? Then two of them pull, and with more than two, you choose which. Without any, two are drawn by chance, and **Mix the teams** draws others.
 2. Choose how long it takes: 20 seconds, unless you change it, or anything from 5 to 60.
 3. Tap **Grab the rope!** Whoever is ahead in the end wins. A team that is far ahead wins at once.
 
 <img src="images/tug.webp" alt="Two teams of animals pull a rope." width="720">
 
 - **The average of a team counts**, so three can pull against four.
+- **A win is a point for the [team scores](#teams)**, if your teams pull.
+- **Should everybody pull at once?** Choose **Everybody, in two new teams**. That doesn't change your teams or their scores.
 - More than 12 taps in a second don't count, so a program doesn't help.
 
 ### Closest Guess
@@ -275,7 +363,7 @@ Choose how many people go into a group, and tap **Mix them up!** If the numbers 
 | **Never more than 3** | 3 + 2 + 2 |
 | **Never fewer than 3** | 4 + 3 |
 
-Each phone shows its own group first.
+Each phone shows its own group first. Two groups or more are also your [teams](#teams).
 
 <img src="images/groups.webp" alt="Three groups: Noisy Coconuts, Wobbly Doughnuts and Lucky Fries." width="720">
 
@@ -315,6 +403,24 @@ Secret Santa, without the hat and the paper slips: everybody draws one person, a
 - **Come back later:** the room stays open for 90 days after the last visit. On another device, you need [your private link](#your-place-in-the-room).
 
 LazyFair shows nobody who has whom. But [whoever runs the server](PRIVACY.md#who-can-see-what) could look it up.
+
+## Teams
+
+**[Group Mixer](#group-mixer) makes the teams for the whole evening.** All team games use them, and add to the same scores:
+
+| Game | Points for the team scores |
+| --- | --- |
+| [Quiz Show](#quiz-show), with **Your teams** | 3 for the team that wins |
+| [Three Rounds](#three-rounds) | 3 for the team that wins |
+| [Top Answers](#top-answers) | 3 for the team that wins |
+| [Don't Say It](#dont-say-it) | 3 for the team that wins |
+| [Word Spies](#word-spies) | 3 for the team that wins |
+| [Tug of War](#tug-of-war) | 1 for each win |
+
+- Everybody sees the **team scores** in the lobby, in Group Mixer and after each team game, as soon as a team has a point.
+- **Playing something else, too?** In Group Mixer, **Change the scores** lets you add points for a round of darts, or take some away.
+- **Somebody comes late?** They get into the smallest team when the next team game starts, or its next turn.
+- **Mix again** makes new teams, and all scores start at zero. So does **Start over** in Group Mixer. In the other booths, it leaves the team scores alone.
 
 ## If something goes wrong
 

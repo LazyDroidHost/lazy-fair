@@ -65,6 +65,10 @@ type Room struct {
 	Doodle  *Doodle  `json:",omitempty"`
 	Hints   *Hints   `json:",omitempty"`
 	Coin    *Coin    `json:",omitempty"`
+	Three   *Three   `json:",omitempty"`
+	Top     *Top     `json:",omitempty"`
+	Dontsay *Dontsay `json:",omitempty"`
+	Spies   *Spies   `json:",omitempty"`
 
 	hub     *hub
 	mu      sync.Mutex
@@ -206,6 +210,26 @@ func (r *Room) game(name string) Game {
 			r.Coin = &Coin{Phase: "setup", Seconds: 10}
 		}
 		return r.Coin
+	case "three":
+		if r.Three == nil {
+			r.Three = newThree(0, 3, 45)
+		}
+		return r.Three
+	case "top":
+		if r.Top == nil {
+			r.Top = &Top{Phase: "setup", Seconds: 30}
+		}
+		return r.Top
+	case "dontsay":
+		if r.Dontsay == nil {
+			r.Dontsay = &Dontsay{Phase: "setup", Each: 3, Seconds: 60}
+		}
+		return r.Dontsay
+	case "spies":
+		if r.Spies == nil {
+			r.Spies = &Spies{Phase: "setup"}
+		}
+		return r.Spies
 	}
 	return nil
 }
@@ -266,6 +290,18 @@ func (r *Room) started() []Game {
 	}
 	if r.Coin != nil {
 		games = append(games, r.Coin)
+	}
+	if r.Three != nil {
+		games = append(games, r.Three)
+	}
+	if r.Top != nil {
+		games = append(games, r.Top)
+	}
+	if r.Dontsay != nil {
+		games = append(games, r.Dontsay)
+	}
+	if r.Spies != nil {
+		games = append(games, r.Spies)
 	}
 	return games
 }
@@ -660,7 +696,7 @@ func (r *Room) state(m *Member) []byte {
 	}
 	data, err := json.Marshal(map[string]any{
 		"t": "state", "now": now(), "code": r.Code, "password": r.Password != "", "game": r.Game, "hostPlays": r.HostPlays,
-		"me": m.ID, "people": people, "view": view,
+		"me": m.ID, "people": people, "teams": r.teams(), "view": view,
 	})
 	if err != nil {
 		panic(err) // Nothing in there can fail.

@@ -125,6 +125,11 @@ function look() {
     if (line('photographer') > line('a') + 1) wrong.push("the longest word doesn't fit into a line");
     e.firstChild.data = before;
   }
+  for (const e of scope.querySelectorAll('.spyteam b:not(.count), .team h2')) { // The longest names of teams.
+    const before = e.firstChild.data, line = (word) => { e.firstChild.data = word; return box(e).height; };
+    for (const word of ['Watermelons', 'Suspicious', 'Strawberries']) if (line(word) > line('a') + 1) wrong.push(`${word} doesn't fit into a line`);
+    e.firstChild.data = before;
+  }
   for (const e of scope.querySelectorAll('b.code')) { // Codes are random, so this takes the widest one that there can be.
     const before = [e.firstChild.data, e.style.getPropertyValue('--em')];
     e.firstChild.data = 'WWWWW';
@@ -206,6 +211,14 @@ async function room(label, guests, password) {
 }
 const booth = (host, name) => host.getByRole('button', { name: new RegExp('^' + name) }).click();
 const btn = (page, name) => page.getByRole('button', { name, exact: true });
+
+// teamsOf makes teams in Group Mixer, and goes on to a game.
+async function teamsOf(host, size, game, there) {
+  if (there) await btn(host, 'To the Group Mixer').click(); else await booth(host, 'Group Mixer');
+  await host.getByLabel('People in a group').getByText(String(size), { exact: true }).waitFor();
+  await btn(host, 'Mix them up!').click();
+  await btn(host, game).click();
+}
 
 const tests = {
   async home() {
@@ -877,6 +890,301 @@ const tests = {
     await host.getByText('has no idea').waitFor();
   },
 
+  async teams() {
+    const [host, ...g] = await room('teams', 6);
+    await booth(host, 'Group Mixer');
+    await btn(host, 'Mix them up!').click();
+    await host.getByText('These are your teams').waitFor();
+    const names = await host.locator('.group h2').allTextContents();
+    await btn(host, 'Change the scores').click();
+    for (const n of ['1', '2']) { await host.getByLabel(`Points of the ${names[2]}`).getByLabel('More').click(); await host.getByLabel(`Points of the ${names[2]}`).getByText(n, { exact: true }).waitFor(); }
+    await wait(1100);
+    await shot(host, 'teams-change');
+    await btn(host, 'Done').click();
+    await host.getByRole('heading', { name: 'Team scores' }).waitFor();
+    await shot(host, 'teams-mixer');
+    await shot(g[0], 'teams-mixer-phone');
+    await btn(host, 'Tug of War').click();
+    await host.getByRole('radio', { name: 'Two of your teams' }).waitFor();
+    await host.locator('.picker').nth(2).click();
+    await host.locator('.picker').nth(2).and(host.locator('[aria-pressed="true"]')).waitFor();
+    await host.getByLabel('Seconds to pull').fill('5');
+    await shot(host, 'teams-tug-setup');
+    await shot(g[0], 'teams-tug-phone');
+    const pullers = [];
+    for (const page of g) if (await page.getByText('You pull for the').count()) pullers.push(page);
+    if (pullers.length !== 4) problems.push(`${pullers.length} people pull instead of 4`);
+    const team = await pullers[0].locator('.lead b').textContent();
+    await btn(host, 'Grab the rope!').click();
+    await btn(pullers[0], 'Pull!').waitFor();
+    for (let i = 0; i < 10; i++) { await pullers[0].locator('.buzzer').dispatchEvent('pointerdown'); await wait(40); }
+    await host.getByText(`The ${team} win!`).waitFor();
+    const points = team === names[2] ? '3' : '1';
+    await host.locator('.teamscores li', { hasText: team }).getByText(points, { exact: true }).last().waitFor();
+    await wait(700);
+    await shot(host, 'teams-tug-won');
+    await shot(pullers[0], 'teams-tug-won-phone');
+    await host.getByRole('radio', { name: 'Everybody, in two new teams' }).click();
+    await btn(host, 'Mix the teams').waitFor();
+    await shot(host, 'teams-tug-own');
+    await btn(host, 'All booths').click();
+    await host.getByRole('heading', { name: 'Team scores' }).waitFor();
+    await g[0].getByRole('heading', { name: 'Team scores' }).waitFor();
+    await shot(host, 'teams-lobby');
+    await shot(g[0], 'teams-lobby-phone');
+    await booth(host, 'Group Mixer');
+    await btn(host, 'Mix again').click();
+    await host.getByRole('heading', { name: 'Team scores' }).waitFor({ state: 'detached' });
+  },
+
+  async three() {
+    const [host, ...g] = await room('three', 4);
+    await booth(host, 'Three Rounds');
+    await g[0].getByText('Write 3 words').waitFor();
+    await shot(host, 'three-start');
+    await shot(g[0], 'three-write-phone');
+    await host.getByLabel('Words from each of you').getByLabel('Less').click();
+    await g[0].getByText('Write 2 words').waitFor();
+    const LISTS = [['Banana', 'Ferris wheel'], ['bananas', 'photographer'], ['Incomprehensibilities', 'The day after tomorrow in the afternoon'], ['Moon', 'Dinosaur']];
+    for (const [i, page] of g.entries()) {
+      await page.getByLabel('Word 1').fill(LISTS[i][0]);
+      await page.getByLabel('Word 2').fill(LISTS[i][1]);
+      await btn(page, "I'm ready").click();
+      await page.getByText("You're ready!").waitFor();
+    }
+    await shot(g[0], 'three-written-phone');
+    await btn(host, 'To the Group Mixer').click();
+    await btn(host, 'Mix them up!').click();
+    await btn(host, 'Three Rounds').click();
+    await host.getByText('2 teams are ready to play.').waitFor();
+    await host.getByLabel('Seconds for a turn').fill('20');
+    await shot(host, 'three-setup');
+    await btn(host, 'Start the first round').click();
+    const names = [BEN, CHLOE, DONG, NAMES[4]];
+    const speaker = async () => { // All pages have to agree on who it is. They don't all hear of it at the same moment.
+      for (let i = 0; i < 100; i++, await wait(50)) {
+        const turns = await Promise.all(g.map((page) => page.getByText("It's your turn!").count())), who = turns.indexOf(1);
+        if (turns.filter(Boolean).length === 1 && await host.getByText(`${names[who]} is next`, { exact: true }).count()) return g[who];
+      }
+      throw new Error('nobody, or more than one, has a turn');
+    };
+    let one = await speaker();
+    await shot(host, 'three-ready');
+    await shot(one, 'three-ready-phone');
+    await btn(host, 'Somebody else from this team').click();
+    await one.getByText('is next').waitFor();
+    one = await speaker();
+    await btn(one, 'Show me the first word').click();
+    await one.locator('.secretcard').waitFor();
+    const word = () => one.locator('.huge.word').textContent();
+    const next = async (button) => { const before = await word(); await btn(one, button).click(); await one.waitForFunction((was) => document.querySelector('.huge.word')?.textContent !== was, before); return before; };
+    const first = await word();
+    for (const page of [host, ...g]) if (page !== one && (await page.content()).includes(`>${first}<`)) problems.push('somebody can see the word who should not');
+    await shot(host, 'three-play');
+    await shot(one, 'three-word-phone');
+    await shot(g.find((page) => page !== one), 'three-guess-phone');
+    await next('Skip');
+    await next('They got it!');
+    const wrong = await next('They got it!');
+    await host.getByText('2 words in this turn, and 5 left').waitFor();
+    await btn(host, 'Stop this turn').click();
+    await host.getByText('2 words for the').waitFor();
+    await btn(host, `${wrong} counts`).click();
+    await host.getByText('1 word for the').waitFor();
+    await shot(host, 'three-turn');
+    await shot(g[0], 'three-turn-phone');
+    for (const last of ['On to round 2', 'On to round 3', 'And the winner is…']) {
+      const go = last === 'On to round 2' ? 'Next team' : last === 'On to round 3' ? 'On to round 2' : 'On to round 3';
+      await btn(host, go).click();
+      one = await speaker();
+      if (last !== 'On to round 2') await shot(one, `three-${go.at(-1)}-phone`);
+      await btn(one, 'Show me the first word').click();
+      await one.locator('.secretcard').waitFor();
+      while (await one.locator('.huge.word').count()) {
+        if (await btn(one, 'Skip').isDisabled()) { await btn(one, 'They got it!').click(); break; }
+        await next('They got it!');
+      }
+      await btn(host, last).waitFor();
+    }
+    await shot(host, 'three-last');
+    await btn(host, 'And the winner is…').click();
+    await host.getByText(' win!').waitFor();
+    await host.getByRole('heading', { name: 'Team scores' }).waitFor();
+    await wait(2500);
+    await shot(host, 'three');
+    await shot(g[0], 'three-over-phone');
+    await btn(host, 'Start over').click();
+    await host.getByText('0 of 4 players are ready').waitFor();
+  },
+
+  async teamquiz() {
+    const [host, ...g] = await room('teamquiz', 4);
+    await teamsOf(host, 2, 'Quiz Show');
+    await host.getByText('A team gets the average of its people').waitFor();
+    await host.getByLabel('Question 1', { exact: true }).fill('How many hearts does an octopus have?');
+    for (const [i, choice] of ['One', 'Three'].entries()) await host.getByLabel(`Choice ${i + 1}`).fill(choice);
+    await host.getByRole('radio').nth(3).click(); // The first two are for who plays.
+    await shot(host, 'teamquiz-editor');
+    await btn(host, 'Start the quiz').click();
+    await btn(g[0], 'Three').waitFor();
+    await btn(g[0], 'Three').click();
+    for (const page of g.slice(1)) await btn(page, 'One').click();
+    await g[0].getByText('Right! +').waitFor();
+    await host.getByRole('heading', { name: 'The teams' }).waitFor();
+    await wait(1500);
+    await shot(host, 'teamquiz-answer');
+    await shot(g[0], 'teamquiz-answer-phone');
+    await btn(host, 'And the winner is…').click();
+    await host.getByText(' win!').waitFor();
+    await host.getByRole('heading', { name: 'Team scores' }).waitFor();
+    await wait(1500);
+    await shot(host, 'teamquiz-over');
+    await shot(g[0], 'teamquiz-over-phone');
+  },
+
+  async top() {
+    const answers = Object.fromEntries(readFileSync(join(here, '../words_teams.go'), 'utf8').split('\n').filter((line) => /\?\|/.test(line)).map((line) => line.split('|')).map(([q, ...rest]) => [q, rest.map((a) => a.split('/')[0])]));
+    const [host, ...g] = await room('top', 4);
+    await booth(host, 'Top Answers');
+    await shot(g[0], 'top-wait-phone');
+    await teamsOf(host, 2, 'Top Answers', host);
+    await host.getByText('2 teams are ready to play.').waitFor();
+    await host.getByLabel('Seconds for each answer').fill('60');
+    await shot(host, 'top-setup');
+    await btn(host, 'Ask the first question').click();
+    await host.locator('.question').waitFor();
+    const right = answers[await host.locator('.question').textContent()];
+    const say = async (text) => { // Somebody from the team whose turn it is.
+      let page;
+      for (let i = 0; i < 100 && !page; i++, await wait(50)) for (const one of g) if (await one.getByLabel('Talk it over').count()) page = one;
+      await page.getByLabel('Talk it over').fill(text);
+      await btn(page, "That's our answer").click();
+      await host.getByText(text === 'Xylophonist' ? 'is not on the board' : 'is on the board!').waitFor();
+      await page.locator('form').waitFor({ state: 'detached' }).catch(() => {});
+      return page;
+    };
+    await wait(400);
+    await shot(host, 'top-question');
+    const one = await say(right[0]);
+    await shot(one, 'top-right-phone');
+    await say('Xylophonist');
+    await wait(500);
+    await shot(host, 'top');
+    await shot(one, 'top-turn-phone');
+    await say(right[3]);
+    await btn(host, 'Show all answers').click();
+    await host.getByText(right[5], { exact: true }).waitFor();
+    await wait(500);
+    await shot(host, 'top-all');
+    await shot(g[0], 'top-all-phone');
+    await btn(host, 'Next question').click();
+    await host.getByText('Question 2').waitFor();
+    await btn(host, 'Show all answers').click();
+    await btn(host, 'Finish').click();
+    await host.getByText(' win!').waitFor();
+    await wait(1500);
+    await shot(host, 'top-over');
+    await shot(one, 'top-over-phone');
+  },
+
+  async dontsay() {
+    const [host, ...g] = await room('dontsay', 4);
+    await teamsOf(host, 2, "Don't Say It");
+    await g[0].getByText('Watch your words!').waitFor();
+    await host.getByLabel('Turns for each team').getByLabel('Less').click();
+    await host.getByLabel('Turns for each team').getByLabel('Less').click();
+    await shot(host, 'dontsay-setup');
+    await btn(host, 'Start with a team').click();
+    const turn = async () => { // The speaker, and the one who guesses, and somebody who listens.
+      let speaker;
+      for (let i = 0; i < 100 && !speaker; i++, await wait(50)) for (const one of g) if (await one.getByText("It's your turn!").count()) speaker = one;
+      const guesser = (await Promise.all(g.map(async (page) => [page, await page.getByText('You guess.').count()]))).find(([, n]) => n)[0];
+      return [speaker, guesser, g.find((page) => page !== speaker && page !== guesser)];
+    };
+    let [speaker, guesser, listener] = await turn();
+    await shot(host, 'dontsay-ready');
+    await shot(listener, 'dontsay-ready-phone');
+    await btn(speaker, 'Show me the first card').click();
+    await listener.locator('.talkcard').waitFor();
+    const word = await speaker.locator('.huge.word').textContent();
+    if (word !== await listener.locator('.huge.word').textContent()) problems.push('the other team sees another card');
+    for (const page of [host, guesser]) if ((await page.content()).includes(`>${word}<`)) problems.push('somebody can see the card who should not');
+    await shot(speaker, 'dontsay-card-phone');
+    await shot(listener, 'dontsay-bell-phone');
+    await shot(guesser, 'dontsay-guess-phone');
+    await btn(speaker, 'They got it!').click();
+    await host.getByText('1 word for the').waitFor();
+    await speaker.waitForFunction((was) => document.querySelector('.huge.word').textContent !== was, word);
+    const second = await speaker.locator('.huge.word').textContent();
+    await listener.getByText(second, { exact: true }).waitFor();
+    await listener.locator('.bell').click();
+    await speaker.waitForFunction((was) => document.querySelector('.huge.word').textContent !== was, second);
+    await shot(host, 'dontsay-play');
+    await btn(host, 'Stop this turn').click();
+    await btn(host, `${second} counts`).waitFor();
+    await wait(300);
+    await shot(host, 'dontsay');
+    await shot(speaker, 'dontsay-turn-phone');
+    await btn(host, 'Next team').click();
+    await host.getByText('Turn 1 of 1').waitFor();
+    [speaker] = await turn();
+    await btn(speaker, 'Show me the first card').click();
+    await btn(speaker, 'Skip').waitFor();
+    await btn(speaker, 'Skip').click();
+    await btn(host, 'Stop this turn').click();
+    await btn(host, 'And the winner is…').click();
+    await host.getByText(' win!').waitFor();
+    await wait(1500);
+    await shot(host, 'dontsay-over');
+    await shot(speaker, 'dontsay-over-phone');
+  },
+
+  async spies() {
+    const [host, ...g] = await room('spies', 6);
+    await teamsOf(host, 2, 'Word Spies');
+    await g[0].getByText('Top secret').waitFor();
+    await host.locator('.picker').nth(2).click();
+    await host.getByText('Time limit').click();
+    await shot(host, 'spies-setup');
+    await btn(host, 'Put the words on the table').click();
+    await host.locator('.spyboard').waitFor();
+    const find = async (what) => { for (let i = 0; i < 100; i++, await wait(50)) for (const one of g) if (await what(one).count()) return one; throw new Error('nobody can do that'); };
+    const clue = async (text) => {
+      const chief = await find((page) => page.getByLabel('One word that leads your team'));
+      await chief.getByLabel('One word that leads your team').fill(text);
+      await chief.getByRole('radio', { name: '3', exact: true }).click();
+      return chief;
+    };
+    let chief = await clue('Incomprehensibilities');
+    if (await host.locator('.spy.k3, .spy.k0, .spy.k1').count()) problems.push('the big screen shows whose words they are');
+    await shot(chief, 'spies-clue-phone');
+    await shot(host, 'spies-clue');
+    await btn(chief, 'Give this clue').click();
+    const guesser = await find((page) => page.getByRole('button', { name: 'Which one?' }));
+    const side = (await host.locator('.spyteam.on').getAttribute('class')).includes('n0') ? 0 : 1;
+    const words = (kind) => chief.locator(`.spy.k${kind}:not(.open) span`).allTextContents();
+    const turn = async (page, word) => { await page.locator('.spy', { hasText: new RegExp(`^${word}$`) }).click(); await btn(page, `Turn over “${word}”`).click(); await host.locator('.spy.open', { hasText: new RegExp(`^${word}$`) }).waitFor(); };
+    await guesser.locator('.spy').first().click();
+    await shot(guesser, 'spies-guess-phone');
+    await guesser.locator('.spy').first().click();
+    await turn(guesser, (await words(side))[0]);
+    await turn(guesser, (await words(side))[0]);
+    await wait(600); // The word hops.
+    await shot(host, 'spies');
+    await turn(guesser, (await words(2))[0]);
+    await find((page) => page.getByLabel('One word that leads your team'));
+    chief = await clue('Zigzag');
+    await btn(chief, 'Give this clue').click();
+    const other = await find((page) => page.getByRole('button', { name: 'Which one?' }));
+    await turn(other, (await words(3))[0]);
+    await host.getByText('ran into the trap!').waitFor();
+    await wait(1500);
+    await shot(host, 'spies-over');
+    await shot(guesser, 'spies-over-phone');
+    await btn(host, 'Play again').click();
+    await find((page) => page.getByLabel('One word that leads your team'));
+  },
+
   async coin() {
     const [host, ...g] = await room('coin', 6);
     await booth(host, 'Heads or Tails');
@@ -1108,6 +1416,7 @@ const tests = {
 
 const [part, parts] = (process.env.PART || '1/1').split('/').map(Number); // PART=2/3 plays the second third of them.
 const games = Object.keys(tests).filter((name) => !only.length || only.includes(name)).filter((_, i) => i % parts === part - 1);
+for (const name of only) if (!tests[name]) problems.push(`there is no test ${name}`);
 const play = async (name) => {
   const start = Date.now();
   try {
@@ -1136,7 +1445,7 @@ if (pictures && !problems.length) {
     return canvas.toDataURL('image/webp', 0.86).split(',')[1];
   }, [from, width]), 'base64'));
   mkdirSync(join(here, '../docs/images'), { recursive: true });
-  for (const name of ['lobby', 'rps', 'buzzer', 'quiz', 'closest', 'wheel', 'groups', 'order', 'doodle', 'lies', 'odd', 'likely', 'sides', 'poll', 'bingo', 'tug', 'hints', 'coin']) await save(name, read(name), 1180);
+  for (const name of ['lobby', 'rps', 'buzzer', 'quiz', 'closest', 'wheel', 'groups', 'order', 'doodle', 'lies', 'odd', 'likely', 'sides', 'poll', 'bingo', 'tug', 'hints', 'coin', 'three', 'top', 'dontsay', 'spies']) await save(name, read(name), 1180);
   for (const name of ['santa-link', 'santa-phone']) await save(name, read(name), 585);
   const phone = (name, style) => `<img class="phone" src="${read(name)}" style="${style}">`;
   const look = `<style>body{margin:0;overflow:hidden;background:transparent}img{display:block}.phone{width:292px;border:11px solid #33184a;border-radius:46px;box-shadow:0 12px 0 rgba(51,24,74,.25)}

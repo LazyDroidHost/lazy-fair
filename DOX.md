@@ -230,6 +230,7 @@ When the owning doc lies inside a nested root, make the update there — but say
 - Check a limit at the moment when its try is counted, not before something slow. Otherwise, many tries at once go around it.
 - Members with a valid key are never locked out by the limits. At a party, everybody can have the same address.
 - All chance comes from `dice`. Only what has to come out the same again has a generator of its own. A test checks that.
+- The teams and their points belong to the room. A team game never draws or changes them, and has to cope with somebody mixing again in the middle of it.
 - Rooms from older versions have to keep working: a new field needs a meaning for when it's missing.
 - The Content-Security-Policy has no `unsafe` in it. So no inline scripts, and nothing from other websites.
 - Don't put `DOX.md` or other notes into `web/`: everything in there becomes a part of the program.
@@ -255,18 +256,23 @@ When the owning doc lies inside a nested root, make the update there — but say
 - **Members and actions** — who is in a room, names, roles, what the host may do, timers, and the state that each one gets. Start: `room.go`. Files: `games_test.go`.
 - **Live connection** — WebSocket, pings, how long a tap was on its way, and how much one page may send. Start: `conn.go`. Files: `web/js/net.js`, `safety_test.go`.
 - **Website and joining** — files, headers, opening and joining, passwords, QR code, and the limits for each address. Start: `site.go`. Files: `site_test.go`, `safety_test.go`.
-- **Chance and words** — fair draws, and the words of Doodle Guess, Odd One Out and One Hint Each. Start: `dice.go`. Files: `words.go`, `dice_test.go`.
+- **Chance and words** — fair draws, and the words of the games. Start: `dice.go`. Files: `words.go`, `words_teams.go`, `dice_test.go`.
 - **Pages around the games** — entrance, lobby, menus, private links, and the list of games. Start: `web/js/app.js`. Files: `web/index.html`, `web/js/lib.js`, `web/style.css`.
 - **First to Buzz** — Start: `game_buzzer.go`. Files: `web/js/games/buzzer.js`, `games_test.go`.
-- **Quiz Show** — Start: `game_quiz.go`. Files: `web/js/games/quiz.js`, `games_test.go`.
+- **Quiz Show** — everybody for themselves, or the teams of the room. Start: `game_quiz.go`. Files: `web/js/games/quiz.js`, `teams.go`, `games_test.go`, `teams_test.go`.
 - **Doodle Guess** — drawing goes to the pages in small pieces. Start: `game_doodle.go`. Files: `web/js/games/doodle.js`, `words.go`, `booths_test.go`.
 - **Two Truths and a Lie** — Start: `game_lies.go`. Files: `web/js/games/lies.js`, `booths_test.go`.
 - **Odd One Out** — Start: `game_odd.go`. Files: `web/js/games/odd.js`, `words.go`, `booths_test.go`.
 - **One Hint Each** — everybody together: the same hints cancel each other out. Start: `game_hints.go`. Files: `web/js/games/hints.js`, `words.go`, `booths_test.go`.
+- **Three Rounds** — for the teams of the room: words that everybody wrote, explained, with one word, and acted out. Start: `game_three.go`. Files: `web/js/games/three.js`, `teams.go`, `booths_test.go`.
+- **Top Answers** — for teams: six hidden answers, one try after the other. Start: `game_top.go`. Files: `web/js/games/top.js`, `words_teams.go`, `teams.go`, `teams_test.go`.
+- **Don't Say It** — for teams: a word without the five forbidden ones, and a bell for the others. Start: `game_dontsay.go`. Files: `web/js/games/dontsay.js`, `words_teams.go`, `teams.go`, `teams_test.go`.
+- **Word Spies** — two teams of the room, and their chiefs who know whose words they are. Start: `game_spies.go`. Files: `web/js/games/spies.js`, `words_teams.go`, `teams.go`, `teams_test.go`.
 - **Who's Most Likely To…? and This or That** — two kinds of votes. Start: `game_votes.go`. Files: `web/js/games/likely.js`, `web/js/games/sides.js`, `booths_test.go`.
 - **Quick Poll** — Start: `game_poll.go`. Files: `web/js/games/poll.js`, `booths_test.go`.
 - **Bingo** — Start: `game_bingo.go`. Files: `web/js/games/bingo.js`, `booths_test.go`.
-- **Tug of War** — Start: `game_tug.go`. Files: `web/js/games/tug.js`, `booths_test.go`.
+- **Teams** — the groups of Group Mixer stay for all team games, with one scoreboard. Start: `teams.go`. Files: `game_draws.go`, `web/js/teams.js`, `web/js/games/groups.js`, `teams_test.go`, `booths_test.go`.
+- **Tug of War** — with two teams of the room, or two of its own. Start: `game_tug.go`. Files: `web/js/games/tug.js`, `teams.go`, `booths_test.go`.
 - **Closest Guess** — Start: `game_closest.go`. Files: `web/js/games/closest.js`, `games_test.go`.
 - **Heads or Tails** — whoever picks the wrong side is out. Start: `game_coin.go`. Files: `web/js/games/coin.js`, `booths_test.go`.
 - **Spin the Wheel, Group Mixer and Who Goes When** — three kinds of draws. Start: `game_draws.go`. Files: `web/js/games/wheel.js`, `web/js/games/groups.js`, `web/js/games/order.js`, `games_test.go`.
