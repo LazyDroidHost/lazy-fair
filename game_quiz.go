@@ -19,6 +19,7 @@ type Quiz struct {
 	Teams     bool           // The teams of the room play against each other.
 	Points    map[string]int // By the names of the teams.
 	Plus      map[string]int // What the last question brought them.
+	Won       []string
 }
 
 type Question struct {
@@ -181,7 +182,7 @@ func (g *Quiz) act(r *Room, m *Member, a Action) error {
 		}
 		g.Questions, g.Scores = questions, map[string]int{}
 		g.Teams = g.Teams && len(r.teams()) > 1
-		g.Points, g.Plus = map[string]int{}, nil
+		g.Points, g.Plus, g.Won = map[string]int{}, nil, nil
 		g.ask(r, 0)
 	case "skip":
 		if g.Phase == "ask" && a.Round == g.Round {
@@ -196,7 +197,7 @@ func (g *Quiz) act(r *Room, m *Member, a Action) error {
 		} else {
 			g.Phase = "over"
 			if g.Teams {
-				r.award(g.Points)
+				g.Won = r.award(g.Points)
 			}
 		}
 	case "stop":
@@ -229,7 +230,7 @@ func (g *Quiz) view(r *Room, m *Member) any {
 	slices.SortStableFunc(ranking, func(a, b score) int { return cmp.Compare(b.Score, a.Score) })
 	view["ranking"] = ranking
 	if g.Teams {
-		view["scores"], view["won"] = g.Points, list(best(g.Points))
+		view["scores"], view["won"] = g.Points, list(g.Won)
 		if g.Phase == "show" {
 			view["plus"] = g.Plus
 		}

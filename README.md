@@ -2,7 +2,7 @@
 
 <p align="center"><strong>A little funfair in everybody's pocket.</strong></p>
 
-<p align="center">Twenty-two party games for your pub quiz, your team meeting or your family dinner.<br>
+<p align="center">Twenty-three party games for your pub quiz, your team meeting or your family dinner.<br>
 Open a room, show the QR code, and play. <strong>No app, no accounts, no ads.</strong></p>
 
 <p align="center"><img src="docs/images/hero.webp" alt="LazyFair on a big screen, with a QR code and a Ferris wheel full of animals, and on two phones: a quiz question, and a big red buzzer." width="860"></p>
@@ -27,6 +27,7 @@ Open a room, show the QR code, and play. <strong>No app, no accounts, no ads.</s
 | 📋 **Top Answers** | For teams. Why are people late for work? Six answers are hidden, and the best one is worth the most |
 | 🤫 **Don't Say It** | For teams. Explain a banana, but not with *yellow*, *fruit*, *monkey*, *peel* or *bent*. The others press the bell |
 | 🥷 **Word Spies** | Two teams look for their words among 24. Only the chiefs know where they are, and one word is a trap |
+| 🖌️ **Doodle Race** | One of each team draws, and all of them draw the same word. The first team that finds it gets the point |
 | 👀 **Who's Most Likely To…?** | One question, and everybody votes for somebody. Nobody sees who voted for whom |
 | ⚖️ **This or That** | Pizza or tacos? Everybody's animal runs to one side |
 | 📊 **Quick Poll** | Ask the room, with 2 to 20 choices. Your guests can add their own, if you let them |

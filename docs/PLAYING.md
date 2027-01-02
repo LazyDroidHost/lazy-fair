@@ -5,7 +5,7 @@ How a room works, and what each booth can do.
 - [Open a room](#open-a-room)
 - [The booths](#the-booths): [First to Buzz](#first-to-buzz) · [Quiz Show](#quiz-show) · [Doodle Guess](#doodle-guess) ·
   [Two Truths and a Lie](#two-truths-and-a-lie) · [Odd One Out](#odd-one-out) · [One Hint Each](#one-hint-each) · [Three Rounds](#three-rounds) · [Top Answers](#top-answers) ·
-  [Don't Say It](#dont-say-it) · [Word Spies](#word-spies) · [Who's Most Likely To…?](#whos-most-likely-to) ·
+  [Don't Say It](#dont-say-it) · [Word Spies](#word-spies) · [Doodle Race](#doodle-race) · [Who's Most Likely To…?](#whos-most-likely-to) ·
   [This or That](#this-or-that) · [Quick Poll](#quick-poll) · [Bingo](#bingo) · [Tug of War](#tug-of-war) · [Closest Guess](#closest-guess) ·
   [Heads or Tails](#heads-or-tails) ·
   [Spin the Wheel](#spin-the-wheel) · [Group Mixer](#group-mixer) · [Who Goes When](#who-goes-when) ·
@@ -181,6 +181,7 @@ A game for [teams](#teams), with at least two players in each. All of you guess 
 - **A turn takes 45 seconds**, unless you change it, or anything from 10 to 300.
 - **Something didn't count?** After each turn, you as the host can tap the mark of a word. Then it goes back to the others.
 - **Somebody can't, or doesn't want to?** Tap **Somebody else from this team**. Otherwise, everybody in a team explains once before somebody does it again.
+- **The whole team is at the bar?** Tap **Skip this team**. They're back in the game with their next turn.
 - Only the one who explains sees the word. You as the host don't, so you can show the page on a big screen.
 - Did two people write the same word? It's in the game once.
 - **Finish** ends it earlier. Too soon? Tap **Keep playing**.
@@ -216,6 +217,7 @@ A game for [teams](#teams), with at least two players in each. How do you explai
 
 - **A turn takes 60 seconds**, unless you change it, or anything from 10 to 300.
 - **The bell was wrong, or nobody pressed it?** After each turn, you as the host can tap the mark of a word.
+- **The whole team is at the bar?** Tap **Skip this team**. They have this turn later.
 - A part of a forbidden word counts as well, and so does the word itself. LazyFair doesn't listen, so you have to agree on that.
 - If you only run the big screen, you don't see the cards, because everybody could read them there.
 
@@ -237,8 +239,27 @@ team knows which is which.
 - The clue can't be a word from the table, or have one in it.
 - Chiefs should keep their phone to themselves, and their face straight.
 - **Somebody takes forever?** Switch on **Time limit**: 90 seconds for the clue and for the guesses, or anything from 5 to 300. Or tap **End this turn**.
-- As long as nobody guesses, **Another chief** chooses somebody else.
+- As long as nobody guesses, **Another chief** chooses somebody else. The old one has seen the colors, so they only watch until the next game.
+- When the time runs out twice and nobody has done anything, the clock stops and waits for you.
 - The big screen only shows what everybody may know.
+
+### Doodle Race
+
+[Doodle Guess](#doodle-guess) for [teams](#teams), with at least two players in each. Everybody is busy at the same time.
+
+1. Tap **Start the race**. Chance picks an artist in each team, and **all artists get the same word**.
+2. After five seconds to think, they all start to draw. The rest of each team sees only the drawing of their own artist, and types what it could be.
+3. **The first team that finds the word gets the point**, and the round is over. Then everybody sees all drawings.
+4. **Next word** goes on with other artists. Everybody in a team draws once before somebody draws again.
+5. **Finish** ends the race, and the best team gets 3 points for the team scores. Too soon? Tap **Keep playing**.
+
+<img src="images/race.webp" alt="Two drawings of the same word. The team that found it first has a golden frame." width="720">
+
+- There are 90 seconds to draw, unless you change it, or anything from 20 to 300.
+- **Whisper!** All teams look for the same word, so the others can hear it.
+- For the same reason, the big screen shows no drawings and no guesses before the round is over.
+- A team with fewer than two people who are here sits out until the next word.
+- With more than six teams, your page shows six drawings in the end: the best one, your own, and some of the others.
 
 ### Who's Most Likely To…?
 
@@ -415,6 +436,7 @@ LazyFair shows nobody who has whom. But [whoever runs the server](PRIVACY.md#who
 | [Top Answers](#top-answers) | 3 for the team that wins |
 | [Don't Say It](#dont-say-it) | 3 for the team that wins |
 | [Word Spies](#word-spies) | 3 for the team that wins |
+| [Doodle Race](#doodle-race) | 3 for the team that wins |
 | [Tug of War](#tug-of-war) | 1 for each win |
 
 - Everybody sees the **team scores** in the lobby, in Group Mixer and after each team game, as soon as a team has a point.

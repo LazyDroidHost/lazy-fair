@@ -9,8 +9,9 @@ func shuffled(ids []string) []string {
 	return ids
 }
 
+// without is a new list. The old one stays as it is, because somebody may still need it.
 func without(ids []string, id string) []string {
-	return slices.DeleteFunc(ids, func(other string) bool { return other == id })
+	return slices.DeleteFunc(slices.Clone(ids), func(other string) bool { return other == id })
 }
 
 // Wheel picks one person.

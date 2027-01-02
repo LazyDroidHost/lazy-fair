@@ -22,6 +22,8 @@ export function TeamWin({ room, won, children }) {
   return people.length ? html`<${Champions} room=${room} ids=${people}><h2 class="big">The ${won.join(' and the ')} win!</h2><p>${children}${won.length > 1 ? 'Each of them gets' : 'The winners get'} 3 points for the team scores.</p><//>`
     : html`<${Waiting} of="i/loudly-crying-face" title="Nobody got a point">There is always a next time.<//>`;
 }
+// wonWith is how many points the winners have. Without a winner it's 0, and nobody sees it.
+export const wonWith = ({ scores, won }) => scores[won[0]] || 0;
 export const cheer = (room, won) => { if (room.isHost || won.some((name) => mine(room, name))) confetti(['i/trophy', 'i/star', ...won.map((name) => 't/' + room.team(name).picture)]); else sound.sad(); };
 
 // Ready is the button that starts, or the way to get teams first.
@@ -39,7 +41,7 @@ export function Speaker({ room, button, children }) {
   return html`<section class="panel center"><${Team} room=${room} name=${team} /><${Face} who=${who} size="130" class="bob" data-hop=${speaker} />
       <h2 aria-live="polite">${me ? "It's your turn!" : `${who.name} is next`}</h2><p>${children}</p>
       ${me && html`<${Button} kind="big" onClick=${() => room.act('go', { round })}>${button}<//>`}</section>
-    ${room.isHost && html`<div class="row middle"><${Button} kind="small plain" onClick=${() => { sound.hop(); room.act('other', { round }); }}>Somebody else from this team<//></div>`}`;
+    ${room.isHost && html`<div class="row middle"><${Button} kind="small plain" onClick=${() => { sound.hop(); room.act('other', { round }); }}>Somebody else from this team<//><${Button} kind="small plain" onClick=${() => room.act('stop', { round })}>Skip this team<//></div>`}`;
 }
 
 // Judged is what came out of a turn. The host can tap the marks.

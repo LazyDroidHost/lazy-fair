@@ -145,6 +145,8 @@ func (r *Room) enough(teams []Group, least int) error {
 
 // award gives the points for a whole game to the best team, or to all of them that share the place.
 func (r *Room) award(scores map[string]int) []string {
+	scores = maps.Clone(scores)
+	maps.DeleteFunc(scores, func(name string, _ int) bool { return r.team(name) == nil }) // They have left.
 	won := best(scores)
 	for _, name := range won {
 		r.gets(name, teamsGame)
@@ -164,7 +166,7 @@ func fresh(here []string, had *[]string, last string) string {
 	rest := slices.DeleteFunc(slices.Clone(here), func(id string) bool { return slices.Contains(*had, id) })
 	if len(rest) == 0 {
 		*had = slices.DeleteFunc(slices.Clone(*had), func(id string) bool { return slices.Contains(here, id) })
-		if rest = without(slices.Clone(here), last); len(rest) == 0 {
+		if rest = without(here, last); len(rest) == 0 {
 			rest = here
 		}
 	}

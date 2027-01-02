@@ -25,6 +25,9 @@ npm run phones      # the same on phones, also for the host, and with long names
 ENGINE=webkit npm run phones # like Safari on an iPhone, after: npx playwright install webkit
 ```
 
+After a change in the rules of a game, `CHAOS=3000 go test -run TestChaos .` plays 3000 parties in which everybody taps at random. That takes about two
+minutes. Without `CHAOS`, it's only a few.
+
 Both browser tests check on every page that nothing sticks out, overlaps, is cut off or is too small to tap. They leave
 their pictures in `browser-test/shots` and `browser-test/shots-phones`. **Look at them** after a change of the pages.
 
@@ -36,6 +39,7 @@ their pictures in `browser-test/shots` and `browser-test/shots-phones`. **Look a
 | `hub.go` | All rooms: saves them, and deletes the old ones |
 | `room.go` | One room: its members, what they may do, and what each of them gets to see |
 | `teams.go` | The teams from Group Mixer, and their points, for all team games |
+| `drawing.go` | One sheet of paper, for Doodle Guess and Doodle Race. `web/js/paper.js` has the page for it |
 | `conn.go` | One open page: its WebSocket, and how far away it is |
 | `site.go` | Everything else over HTTP: the files, opening and joining, the QR code, the limits |
 | `game_*.go` | The rules of each game. `words.go` has the words for Doodle Guess, Odd One Out and One Hint Each, and `words_teams.go` the questions, cards and words of the team games |

@@ -36,10 +36,11 @@ func newThree(round, each, seconds int) *Three {
 
 // words are all that people wrote. What two of them had is in there once.
 func (g *Three) words(r *Room) []string {
-	all := []string{}
+	all, had := []string{}, map[string]int{}
 	for _, m := range r.Members {
 		for _, word := range g.Sheets[m.ID] {
-			if !slices.ContainsFunc(all, func(other string) bool { return alike(hintKey(other), hintKey(word)) }) {
+			if key := hintKey(word); !known(had, key) {
+				had[key]++
 				all = append(all, word)
 			}
 		}
@@ -103,7 +104,10 @@ func (g *Three) act(r *Room, m *Member, a Action) error {
 		}
 		words := []string{}
 		for _, word := range a.Choices {
-			if word = tidy(word, 40); word != "" && len(words) < threeMost {
+			if len(words) == threeMost {
+				break
+			}
+			if word = tidy(word, 40); word != "" {
 				words = append(words, word)
 			}
 		}
@@ -185,8 +189,8 @@ func (g *Three) act(r *Room, m *Member, a Action) error {
 			return err
 		}
 		g.ready()
-	case "stop":
-		if g.Phase == "play" && a.Round == g.Round {
+	case "stop": // Before they have started, the team has to wait for its next turn.
+		if (g.Phase == "play" || g.Phase == "ready") && a.Round == g.Round {
 			g.Phase = "show"
 		}
 	case "mark": // A tap too many, or a word that wasn't explained as it should be.
@@ -197,7 +201,7 @@ func (g *Three) act(r *Room, m *Member, a Action) error {
 		g.Got[a.N].Right = a.On
 		if a.On {
 			g.Scores[g.Team]++
-			g.Pile = without(slices.Clone(g.Pile), word)
+			g.Pile = without(g.Pile, word)
 		} else {
 			g.Scores[g.Team]--
 			g.Pile = append(slices.Clone(g.Pile), word)

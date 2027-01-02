@@ -549,7 +549,7 @@ func TestOnlyTheHost(t *testing.T) {
 	p.do(0, Action{Do: "kick", ID: p.id(0)})
 	want(t, "people", len(p.room.Members), 3)
 	// Nothing that guests send to a game of the host's may change anything or end the program.
-	for _, game := range []string{"rps", "buzzer", "wheel", "groups", "order", "closest", "quiz", "santa", "poll", "sides", "likely", "lies", "odd", "bingo", "tug", "doodle", "hints", "coin", "three", "top", "dontsay", "spies"} {
+	for _, game := range []string{"rps", "buzzer", "wheel", "groups", "order", "closest", "quiz", "santa", "poll", "sides", "likely", "lies", "odd", "bingo", "tug", "doodle", "hints", "coin", "three", "top", "dontsay", "spies", "race"} {
 		p.do(0, Action{Do: "goto", Game: game})
 		before := p.sees(0)
 		actions := []string{"start", "open", "close", "mark", "points", "clear", "wait", "early", "finish", "resume", "spin", "once", "shuffle", "reveal", "new", "save", "skip", "next", "stop", "note", "draw", "undo", "rematch", "remove", "call", "mix", "wipe", "undo", "ink", "pull", "cross", "bingo", "hint", "guess", "pass", "pick", "write", "each", "go", "got", "other", "own", "team", "teams", "answer", "said", "clue", "turn", "enough", "nonsense"}

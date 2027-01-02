@@ -26,7 +26,7 @@ export function Spies({ room }) {
   const [seconds, setSeconds] = useState(view.seconds);
   const [chosen, choose] = useState(-1);
   const over = phase === 'over', chief = view.chiefs?.[side], chiefs = view.chiefs?.includes(me), ours = phase !== 'setup' && mine(room, names[side]);
-  const may = phase === 'guess' && ours && !chiefs && view.pool.includes(me), now = may && chosen >= 0 && !view.cards[chosen].open ? chosen : -1;
+  const may = phase === 'guess' && ours && !chiefs && !view.knew && view.pool.includes(me), now = may && chosen >= 0 && !view.cards[chosen].open ? chosen : -1;
   const open = view.cards?.filter((c) => c.open).length || 0, clue = view.clues?.[view.clues.length - 1];
   useDo(open, () => { if (open && !over) sound.knock(); });
   useDo(phase + side, () => {
@@ -50,6 +50,7 @@ export function Spies({ room }) {
     ${phase === 'clue' && chief === me && html`<${Clue} room=${room} key=${round} />`}
     ${board}
     ${may && html`<div class="row middle spychoice"><${Button} kind="big" busy=${now < 0} onClick=${() => { shake(20); room.act('turn', { n: now, round }); }}>${now < 0 ? 'Which one?' : `Turn over “${view.cards[now].word}”`}<//><${Button} kind="plain" onClick=${() => room.act('enough', { round })}>Enough<//></div>`}
+    ${!over && view.knew && html`<p class="small center onsky">You were the chief and know the colors, so you only watch until the next game.</p>`}
     ${!over && view.knows && html`<p class="small center onsky">Only the chiefs see all colors. Keep your phone to yourself, and your face straight!</p>`}
     ${view.clues.length > 0 && html`<section class="panel"><h2>All clues</h2><ul class="scores">${view.clues.map((c, i) => html`<li key=${i}><${TeamPic} room=${room} name=${names[c.side]} size="32" />${c.text}<b>${c.number}</b></li>`)}</ul></section>`}
     ${over && html`<${TeamScores} room=${room} />${isHost && room.teams.length > 2 && html`<section class="panel center"><h2>Who is next?</h2><${Rivals} room=${room} names=${names} /></section>`}`}

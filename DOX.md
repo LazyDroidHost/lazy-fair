@@ -254,13 +254,15 @@ When the owning doc lies inside a nested root, make the update there — but say
 - **Start and settings** — reads the environment, starts the server and stops it. Start: `main.go`. Files: `ldh.json`.
 - **Rooms** — opens, finds, saves, reads and deletes them. Start: `hub.go`. Files: `room.go`, `safety_test.go`, `site_test.go`.
 - **Members and actions** — who is in a room, names, roles, what the host may do, timers, and the state that each one gets. Start: `room.go`. Files: `games_test.go`.
+- **Random parties** — everybody taps at random in the team games, and nothing may break or give a secret away. New team games belong in there, too. Start: `stress_test.go`.
 - **Live connection** — WebSocket, pings, how long a tap was on its way, and how much one page may send. Start: `conn.go`. Files: `web/js/net.js`, `safety_test.go`.
 - **Website and joining** — files, headers, opening and joining, passwords, QR code, and the limits for each address. Start: `site.go`. Files: `site_test.go`, `safety_test.go`.
 - **Chance and words** — fair draws, and the words of the games. Start: `dice.go`. Files: `words.go`, `words_teams.go`, `dice_test.go`.
 - **Pages around the games** — entrance, lobby, menus, private links, and the list of games. Start: `web/js/app.js`. Files: `web/index.html`, `web/js/lib.js`, `web/style.css`.
 - **First to Buzz** — Start: `game_buzzer.go`. Files: `web/js/games/buzzer.js`, `games_test.go`.
 - **Quiz Show** — everybody for themselves, or the teams of the room. Start: `game_quiz.go`. Files: `web/js/games/quiz.js`, `teams.go`, `games_test.go`, `teams_test.go`.
-- **Doodle Guess** — drawing goes to the pages in small pieces. Start: `game_doodle.go`. Files: `web/js/games/doodle.js`, `words.go`, `booths_test.go`.
+- **Drawing** — a sheet of paper, which goes to the pages in small pieces. Start: `drawing.go`. Files: `web/js/paper.js`, `conn.go`.
+- **Doodle Guess** — Start: `game_doodle.go`. Files: `web/js/games/doodle.js`, `drawing.go`, `words.go`, `booths_test.go`.
 - **Two Truths and a Lie** — Start: `game_lies.go`. Files: `web/js/games/lies.js`, `booths_test.go`.
 - **Odd One Out** — Start: `game_odd.go`. Files: `web/js/games/odd.js`, `words.go`, `booths_test.go`.
 - **One Hint Each** — everybody together: the same hints cancel each other out. Start: `game_hints.go`. Files: `web/js/games/hints.js`, `words.go`, `booths_test.go`.
@@ -268,6 +270,7 @@ When the owning doc lies inside a nested root, make the update there — but say
 - **Top Answers** — for teams: six hidden answers, one try after the other. Start: `game_top.go`. Files: `web/js/games/top.js`, `words_teams.go`, `teams.go`, `teams_test.go`.
 - **Don't Say It** — for teams: a word without the five forbidden ones, and a bell for the others. Start: `game_dontsay.go`. Files: `web/js/games/dontsay.js`, `words_teams.go`, `teams.go`, `teams_test.go`.
 - **Word Spies** — two teams of the room, and their chiefs who know whose words they are. Start: `game_spies.go`. Files: `web/js/games/spies.js`, `words_teams.go`, `teams.go`, `teams_test.go`.
+- **Doodle Race** — for teams: all artists draw the same word at once, and each page only gets the drawing of its own team. Start: `game_race.go`. Files: `web/js/games/race.js`, `drawing.go`, `teams.go`, `teams_test.go`.
 - **Who's Most Likely To…? and This or That** — two kinds of votes. Start: `game_votes.go`. Files: `web/js/games/likely.js`, `web/js/games/sides.js`, `booths_test.go`.
 - **Quick Poll** — Start: `game_poll.go`. Files: `web/js/games/poll.js`, `booths_test.go`.
 - **Bingo** — Start: `game_bingo.go`. Files: `web/js/games/bingo.js`, `booths_test.go`.

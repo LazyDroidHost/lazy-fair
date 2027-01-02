@@ -33,6 +33,7 @@
 [data-game="top"] { --pop: #6a52c7; --deep: #43319a; --stripe: #e6e0ff; }
 [data-game="dontsay"] { --pop: #c0362c; --deep: #84201a; --stripe: #ffe1dc; }
 [data-game="spies"] { --pop: #2c6e63; --deep: #154a41; --stripe: #d8f1ec; }
+[data-game="race"] { --pop: #4a7a1c; --deep: #2f520c; --stripe: #e6f5d3; }
 [data-game="tug"] { --pop: #8a5426; --deep: #5c3412; --stripe: #f5e6d6; }
 :root[data-game="rps"] { --sky: #ff9e57; --air: #ffe9b8; --far: #e6bd60; --near: #cf9a3f; --grass: #bd8730; }
 :root[data-game="buzzer"] { --sky: #ff8a80; --air: #ffe7d1; --far: #96d47f; --near: #5fb35c; --grass: #4d9f4e; }
@@ -718,6 +719,16 @@ label.full { width: 100%; }
 .guesses .bubbles span { background: var(--paper); font-size: 1.05rem; }
 .finders li { background: #ddf5df; }
 .words { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 12px; }
+
+/* Doodle race */
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 22px 18px; }
+.gallery section { background: var(--paper); border-radius: 26px; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; box-shadow: 0 7px 0 rgba(51, 24, 74, .16); }
+.gallery .best { outline: 6px solid var(--gold); }
+.gallery h2 { display: flex; align-items: center; gap: 8px; font-size: 1.25rem; }
+.gallery .easel canvas { box-shadow: inset 0 0 0 3px var(--line); margin: 0; border: 3px solid var(--line); }
+.gallery p { display: flex; align-items: center; gap: 8px; font-weight: 800; min-width: 0; overflow-wrap: anywhere; }
+.racers { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: 100%; }
+.racers li { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; flex: 0 1 180px; min-width: 120px; overflow-wrap: anywhere; font-weight: 800; }
 
 /* Confetti */
 #confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }

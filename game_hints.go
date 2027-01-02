@@ -14,6 +14,7 @@ type Hints struct {
 	Word    string
 	Writers []string          // Who knows the word, and may write a hint.
 	Hints   map[string]string // By who wrote them.
+	Gone    []string          // Whose hint somebody else had, too.
 	Guess   string            // Empty if they have passed.
 	Right   bool
 	OpenAt  int64
@@ -65,15 +66,30 @@ func tells(hint, word string) bool {
 	return false
 }
 
+// known says if one of the words that were counted is alike. With a hundred people, comparing each word with all others takes too long.
+func known(counts map[string]int, key string) bool {
+	one, many := strings.CutSuffix(key, "s")
+	return counts[key] > 0 || counts[key+"s"] > 0 || many && counts[one] > 0
+}
+
 // gone are those whose hint somebody else had, too.
 func (g *Hints) gone() []string {
-	ids := []string{}
+	ids, counts := []string{}, map[string]int{}
+	for _, hint := range g.Hints {
+		if hint != "" {
+			counts[hintKey(hint)]++
+		}
+	}
 	for _, id := range g.Writers {
-		if g.Hints[id] != "" && slices.ContainsFunc(g.Writers, func(other string) bool {
-			return other != id && g.Hints[other] != "" && alike(hintKey(g.Hints[id]), hintKey(g.Hints[other]))
-		}) {
+		if g.Hints[id] == "" {
+			continue
+		}
+		key := hintKey(g.Hints[id])
+		counts[key]-- // Not with itself.
+		if known(counts, key) {
 			ids = append(ids, id)
 		}
+		counts[key]++
 	}
 	return ids
 }
@@ -83,6 +99,7 @@ func (g *Hints) late(a Action) bool { return g.EndsAt > 0 && a.at > g.EndsAt }
 // ask ends the writing. Now it's up to the one who guesses.
 func (g *Hints) ask() {
 	g.Phase, g.OpenAt, g.EndsAt = "guess", now(), until(g.Seconds)
+	g.Gone = g.gone()
 }
 
 func (g *Hints) reveal(guess string) {
@@ -168,8 +185,10 @@ func (g *Hints) act(r *Room, m *Member, a Action) error {
 		}
 		switch g.Phase {
 		case "write":
-			if len(g.Hints) == 0 {
-				return oops("Nobody has written a hint yet.")
+			if len(g.Hints) == 0 { // This word doesn't count.
+				g.Phase = "setup"
+				g.Round++
+				return nil
 			}
 			g.ask()
 		case "guess":
@@ -224,7 +243,7 @@ func (g *Hints) view(r *Room, m *Member) any {
 		view["done"] = r.those(func(id string) bool { return g.Hints[id] != "" })
 		return view
 	}
-	gone, hints := g.gone(), []Said{}
+	gone, hints := list(g.Gone), []Said{}
 	for _, id := range g.Writers {
 		if lost := slices.Contains(gone, id); g.Hints[id] != "" && (knows || !lost) {
 			hints = append(hints, Said{id, g.Hints[id]})
@@ -238,7 +257,7 @@ func (g *Hints) view(r *Room, m *Member) any {
 }
 
 func (g *Hints) left(r *Room, id string) {
-	g.Writers, g.Had = without(g.Writers, id), without(g.Had, id)
+	g.Writers, g.Had, g.Gone = without(g.Writers, id), without(g.Had, id), without(g.Gone, id)
 	delete(g.Hints, id)
 	if (g.Phase == "write" || g.Phase == "guess") && (id == g.Guesser || len(g.Writers) == 0) { // This word doesn't count.
 		g.Phase = "setup"

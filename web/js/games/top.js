@@ -1,5 +1,5 @@
 import { html, useState, useDo, sound, many, shake, confetti, Pic, Button, Countdown, Limit, Playing, Waiting } from '../lib.js';
-import { Ending, GameScores, Ready, Team, TeamPic, TeamScores, TeamWin, cheer, mine, wake } from '../teams.js';
+import { Ending, GameScores, Ready, Team, TeamPic, TeamScores, TeamWin, cheer, mine, wake, wonWith } from '../teams.js';
 
 function Setup({ room, seconds, setSeconds, onStart }) {
   return html`<section class="panel center"><${Pic} of="i/clipboard" size="120" class="bob" /><h2>What comes to mind first?</h2>
@@ -29,7 +29,7 @@ export function Top({ room }) {
   if (phase === 'setup') return isHost ? html`<${Setup} room=${room} seconds=${seconds} setSeconds=${setSeconds} onStart=${next} />`
     : html`<${Waiting} of="i/clipboard" title="What comes to mind first?">${room.host.name} is about to ask the teams.<//>`;
   const sure = 'Delete the points of this game?';
-  if (phase === 'over') return html`<${TeamWin} room=${room} won=${view.won}>${many(view.scores[view.won[0]], 'point')} in ${many(view.asked, 'question')}. <//><${GameScores} room=${room} title="This game" /><${TeamScores} room=${room} /><${Ending} room=${room} sure=${sure} resume />`;
+  if (phase === 'over') return html`<${TeamWin} room=${room} won=${view.won}>${many(wonWith(view), 'point')} in ${many(view.asked, 'question')}. <//><${GameScores} room=${room} title="This game" /><${TeamScores} room=${room} /><${Ending} room=${room} sure=${sure} resume />`;
 
   const show = phase === 'show', misses = (name) => html`<span class="misses" aria-label=${many(view.misses[name] || 0, 'wrong answer')}>${[...Array(view.misses[name] || 0).keys()].map((i) => html`<${Pic} key=${i} of="i/cross-mark" size="24" />`)}</span>`;
   return html`<p class="progress">Question ${view.asked}</p><h2 class="question" key=${view.asked}>${view.text}</h2>

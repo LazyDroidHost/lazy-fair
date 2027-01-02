@@ -1,7 +1,7 @@
 import { html, useState, useDo, sound, many, confetti, Pic, Face, Button, Stepper, StartOver, Choice, Waiting } from '../lib.js';
 import { TeamScores } from '../teams.js';
 
-const PLAY = [['quiz', 'Quiz Show'], ['three', 'Three Rounds'], ['top', 'Top Answers'], ['dontsay', "Don't Say It"], ['spies', 'Word Spies'], ['tug', 'Tug of War']];
+const PLAY = [['quiz', 'Quiz Show'], ['three', 'Three Rounds'], ['top', 'Top Answers'], ['dontsay', "Don't Say It"], ['spies', 'Word Spies'], ['race', 'Doodle Race'], ['tug', 'Tug of War']];
 
 function plan(people, size, fewer) {
   const n = fewer ? Math.max(Math.floor(people / size), 1) : Math.ceil(people / size);

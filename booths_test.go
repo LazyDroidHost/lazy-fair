@@ -17,6 +17,19 @@ func (p *play) fails(what string, who int, a Action) {
 }
 
 // index is which member it is: 0 is the host.
+// news is the quick part of the game for a page, as text. It needs the lock of the room.
+func (p *play) news(c *conn) []byte {
+	fresh := p.room.news(c)
+	if fresh == nil {
+		return nil
+	}
+	data, err := json.Marshal(fresh)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	return data
+}
+
 func (p *play) index(id string) int {
 	return slices.IndexFunc(p.room.Members, func(m *Member) bool { return m.ID == id })
 }
@@ -585,7 +598,7 @@ func TestDoodle(t *testing.T) {
 				Ink  []Ink
 			}
 		}
-		data := p.room.news(page)
+		data := p.news(page)
 		if data == nil {
 			return "nothing"
 		}
@@ -740,7 +753,6 @@ func TestHints(t *testing.T) {
 	hint(0, "host")
 	p.do(w[0], Action{Do: "hint", Text: "late", Round: g.Round - 1})
 	want(t, "hints from who may not write, or for another word", len(g.Hints), 0)
-	p.fails("no hints yet", 0, Action{Do: "skip", Value: "write", Round: g.Round})
 	hint(w[0], "Bun")
 	hint(w[0], "Mustard") // Changes their mind.
 	hint(w[1], "mustards")
@@ -1154,4 +1166,57 @@ func TestThreeTurns(t *testing.T) {
 	p.fails("nobody is here", 0, Action{Do: "next", Round: round})
 	want(t, "phase", g.Phase, "show")
 	want(t, "round", g.Round, round)
+}
+
+// The quick way to find the same hints has to find what alike finds.
+func TestHintsGone(t *testing.T) {
+	for range 300 {
+		g := &Hints{Hints: map[string]string{}}
+		for i := range 6 {
+			id := fmt.Sprint(i)
+			g.Writers = append(g.Writers, id)
+			g.Hints[id] = []string{"", "a", "as", "ass", "A", "b", "bs", "s", "🎉", "🎉🎉", "🎉s", "c"}[dice.IntN(12)]
+		}
+		gone := []string{}
+		for _, id := range g.Writers {
+			if g.Hints[id] != "" && slices.ContainsFunc(g.Writers, func(other string) bool {
+				return other != id && g.Hints[other] != "" && alike(hintKey(g.Hints[id]), hintKey(g.Hints[other]))
+			}) {
+				gone = append(gone, id)
+			}
+		}
+		want(t, fmt.Sprint(g.Hints), fmt.Sprint(g.gone()), fmt.Sprint(gone))
+	}
+}
+
+// When everybody has guessed once, it starts again from the first one, and still everybody else may write.
+func TestHintsAllAgain(t *testing.T) {
+	p := newPlay(t, "hints", 4)
+	g := p.room.Hints
+	for range 12 {
+		p.do(0, Action{Do: "next", Round: g.Round})
+		want(t, "who writes", len(g.Writers), 3)
+		for who := 1; who <= 4; who++ {
+			if p.id(who) != g.Guesser {
+				want(t, "may write", slices.Contains(g.Writers, p.id(who)), true)
+				p.do(who, Action{Do: "hint", Text: fmt.Sprint("Xylophonist", who), Round: g.Round})
+			}
+		}
+		want(t, "phase", g.Phase, "guess")
+		p.do(p.index(g.Guesser), Action{Do: "pass", Round: g.Round})
+	}
+}
+
+// Without a time limit, and when nobody has an idea, the host can take another word. The points stay.
+func TestHintsNobodyWrites(t *testing.T) {
+	p := newPlay(t, "hints", 3)
+	g := p.room.Hints
+	g.Words, g.Points = 3, 2
+	p.do(0, Action{Do: "next", Round: g.Round})
+	round := g.Round
+	p.do(0, Action{Do: "skip", Value: "write", Round: round})
+	want(t, "phase", g.Phase, "setup")
+	want(t, "words and points", fmt.Sprint(g.Words, g.Points), "3 2")
+	p.do(0, Action{Do: "next", Round: g.Round})
+	want(t, "phase", g.Phase, "write")
 }

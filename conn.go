@@ -35,9 +35,11 @@ type conn struct {
 	asked  int64
 	heard  int64
 	budget float64
+	pause  time.Duration // After what it gets now.
 	spent  int64
-	paper  int // Which drawing this page has,
-	inked  int // and how many pieces of it.
+	doodle seen             // What this page has of the drawing in Doodle Guess,
+	race   int              // and in which round of Doodle Race
+	sheets map[string]*seen // what of each drawing.
 }
 
 func (c *conn) refresh() {
@@ -232,10 +234,21 @@ func (c *conn) handle(data []byte) bool {
 
 // latest is what this page doesn't have yet: the whole state if all is true, and the quick part of the game. Both can be nil.
 func (c *conn) latest(all bool) (state, news []byte) {
+	state, fresh := c.look(all)
+	if fresh != nil {
+		news, _ = json.Marshal(fresh) // Nothing in there can fail.
+	}
+	// The more there is for a page, the longer the next one waits. So nobody can keep a phone that hosts busy with one big drawing.
+	c.pause += time.Duration(len(news)) * 4 * time.Microsecond
+	return state, news
+}
+
+func (c *conn) look(all bool) (state []byte, news any) {
 	r := c.room
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	defer r.survive(nil)
+	c.pause = time.Duration(len(r.Members)) * time.Millisecond // Each change goes to all of them.
 	if r.closed || r.member(c.member.ID) == nil {
 		return nil, nil // The goodbye is on its way.
 	}
@@ -273,12 +286,12 @@ func (c *conn) write(ctx context.Context, ws *websocket.Conn) {
 				return
 			}
 			// When a hundred people buzz at once, they don't all need each step in between.
-			time.Sleep(25 * time.Millisecond)
+			time.Sleep(25*time.Millisecond + c.pause)
 		case <-c.quick:
 			if _, news := c.latest(false); news != nil && !send(news) {
 				return
 			}
-			time.Sleep(60 * time.Millisecond) // Smooth enough, and it doesn't keep a phone that hosts too busy.
+			time.Sleep(60*time.Millisecond + c.pause) // Smooth enough, and it doesn't keep a phone that hosts too busy.
 		case <-ping.C:
 			c.room.mu.Lock()
 			at := now()

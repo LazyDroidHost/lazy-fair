@@ -14,6 +14,7 @@ type Dontsay struct {
 	Taken  map[string]int // How many turns each team had.
 	Card   TalkCard
 	Number int    // Goes up with each card, so two taps never count for two of them.
+	CardAt int64  // When it came.
 	Got    []Past // In this turn. Those that aren't right had a forbidden word.
 	OpenAt int64
 	EndsAt int64
@@ -22,6 +23,11 @@ type Dontsay struct {
 	Used   []string
 }
 
+const (
+	cardsMost = 100  // In one turn. Nobody can explain that many.
+	cardHeard = 1000 // Nobody hears a forbidden word sooner after the card has come.
+)
+
 func (g *Dontsay) draw() {
 	words := []string{}
 	for _, card := range talkCards {
@@ -29,6 +35,7 @@ func (g *Dontsay) draw() {
 	}
 	g.Card = talkCards[slices.Index(words, unused(words, &g.Used, 1)[0])]
 	g.Number++
+	g.CardAt = now()
 }
 
 // ended says if all teams that are still there had their turns.
@@ -71,7 +78,7 @@ func (g *Dontsay) act(r *Room, m *Member, a Action) error {
 		if g.Phase != "play" || a.Round != g.Round || a.N != g.Number || a.at > g.EndsAt {
 			return nil
 		}
-		if a.Do == "said" && !g.watches(r, m) || a.Do != "said" && m.ID != g.Speaker {
+		if a.Do == "said" && (!g.watches(r, m) || now() < g.CardAt+cardHeard) || a.Do != "said" && m.ID != g.Speaker {
 			return nil
 		}
 		if a.Do != "pass" {
@@ -79,6 +86,10 @@ func (g *Dontsay) act(r *Room, m *Member, a Action) error {
 		}
 		if a.Do == "got" {
 			g.Scores[g.Team]++
+		}
+		if len(g.Got) >= cardsMost {
+			g.Phase = "show"
+			return nil
 		}
 		g.draw()
 		return nil
@@ -124,8 +135,8 @@ func (g *Dontsay) act(r *Room, m *Member, a Action) error {
 			return err
 		}
 		g.ready()
-	case "stop":
-		if g.Phase == "play" && a.Round == g.Round {
+	case "stop": // Before they have started, the team still has this turn later.
+		if (g.Phase == "play" || g.Phase == "ready") && a.Round == g.Round {
 			g.Phase = "show"
 		}
 	case "mark":

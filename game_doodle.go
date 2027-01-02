@@ -17,23 +17,12 @@ type Doodle struct {
 	Word    string
 	OpenAt  int64
 	EndsAt  int64
-	Paper   int   // Goes up when lines are taken away, so each page knows that it has to start again.
-	Ink     []Ink // The drawing.
-	Points  int   // How many points all of its lines have.
-	Found   map[string]int
-	Tries   []Try
-	Drew    []string // Who has drawn since everybody had a turn.
-	Scores  map[string]int
-	Used    []string
-}
-
-// Ink is a piece of a line. While somebody draws, each line comes in many of them.
-type Ink struct {
-	Key   int   `json:"k"` // From the page that drew it, which has it already.
-	First bool  `json:"f"` // A new line starts here.
-	Color int   `json:"c"`
-	Width int   `json:"w"`
-	At    []int `json:"p"` // x and y by turns: 0 to 1000, and 0 to 750.
+	Drawing
+	Found  map[string]int
+	Tries  []Try
+	Drew   []string // Who has drawn since everybody had a turn.
+	Scores map[string]int
+	Used   []string
 }
 
 type Try struct {
@@ -41,10 +30,7 @@ type Try struct {
 	Text string `json:"text"`
 }
 
-const (
-	doodleLate = 400   // For guesses that were on their way when the time ended.
-	doodleFull = 40000 // Points on one paper.
-)
+const doodleLate = 400 // For guesses that were on their way when the time ended.
 
 // plain is a word without everything that people type differently.
 func plain(text string) string {
@@ -90,6 +76,15 @@ func within(guess, word string) bool {
 	return strings.Contains(parts(guess), parts(word))
 }
 
+// letters is how long each part of a word is.
+func letters(word string) []int {
+	all := []int{}
+	for _, part := range strings.Fields(word) {
+		all = append(all, len([]rune(part)))
+	}
+	return all
+}
+
 // guessers are all players but the artist.
 func (g *Doodle) guessers(r *Room) []*Member {
 	return slices.DeleteFunc(slices.Clone(r.Members), func(m *Member) bool { return m.ID == g.Artist || !r.inDraws(m) })
@@ -111,11 +106,6 @@ func (g *Doodle) reveal(r *Room) {
 	g.Phase = "show"
 }
 
-func (g *Doodle) clean() {
-	g.Ink, g.Points = nil, 0
-	g.Paper++
-}
-
 func (g *Doodle) act(r *Room, m *Member, a Action) error {
 	drawing := g.Phase == "draw" && a.Round == g.Round && m.ID == g.Artist
 	switch a.Do {
@@ -126,38 +116,11 @@ func (g *Doodle) act(r *Room, m *Member, a Action) error {
 		g.Word, g.Phase, g.OpenAt = g.Words[a.N], "draw", now()
 		g.EndsAt = g.OpenAt + int64(g.Seconds)*1000
 		return nil
-	case "ink":
-		if !drawing || a.Ink == nil || len(a.Ink.At) < 2 || len(a.Ink.At) > 600 || len(a.Ink.At)%2 > 0 {
-			return nil
-		}
-		if g.Points += len(a.Ink.At) / 2; g.Points > doodleFull {
-			g.Points = doodleFull
-			return oops("The paper is full. That's a lot of ink!")
-		}
-		ink := *a.Ink
-		ink.Color, ink.Width = min(max(ink.Color, 0), 8), min(max(ink.Width, 0), 3)
-		for i := range ink.At {
-			ink.At[i] = min(max(ink.At[i], 0), 1000-250*(i%2))
-		}
-		g.Ink = append(g.Ink, ink)
-		return quickly
-	case "undo":
-		if !drawing || len(g.Ink) == 0 {
-			return nil
-		}
-		last := len(g.Ink) - 1
-		for last > 0 && !g.Ink[last].First {
-			last--
-		}
-		g.Ink = g.Ink[:last:last]
-		g.Paper++
-		return quickly
-	case "wipe":
+	case "ink", "undo", "wipe":
 		if !drawing {
 			return nil
 		}
-		g.clean()
-		return quickly
+		return g.paint(a, paperFull)
 	case "guess":
 		if g.Phase != "draw" || a.Round != g.Round || m.ID == g.Artist || !r.inDraws(m) || a.at > g.EndsAt {
 			return nil
@@ -229,7 +192,7 @@ func (g *Doodle) act(r *Room, m *Member, a Action) error {
 			g.Phase = "show"
 		}
 	case "new":
-		*g = Doodle{Phase: "setup", Round: g.Round + 1, Seconds: g.Seconds, Paper: g.Paper + 1, Scores: map[string]int{}, Used: g.Used}
+		*g = Doodle{Phase: "setup", Round: g.Round + 1, Seconds: g.Seconds, Drawing: Drawing{Paper: g.Paper + 1}, Scores: map[string]int{}, Used: g.Used}
 	}
 	return nil
 }
@@ -257,11 +220,7 @@ func (g *Doodle) view(r *Room, m *Member) any {
 	if g.Phase == "show" || found || m.ID == g.Artist {
 		view["word"] = g.Word
 	}
-	letters := []int{}
-	for _, part := range strings.Fields(g.Word) {
-		letters = append(letters, len([]rune(part)))
-	}
-	view["letters"] = letters
+	view["letters"] = letters(g.Word)
 	return view
 }
 
@@ -270,14 +229,11 @@ func (g *Doodle) quick(c *conn) any {
 	if g.Phase != "draw" && g.Phase != "show" {
 		return nil
 	}
-	if c.paper != g.Paper {
-		c.paper, c.inked = g.Paper, 0
-	} else if c.inked == len(g.Ink) {
+	from, ink, fresh := g.since(&c.doodle)
+	if !fresh {
 		return nil
 	}
-	from := c.inked
-	c.inked = len(g.Ink)
-	return map[string]any{"round": g.Round, "from": from, "ink": append([]Ink{}, g.Ink[from:]...)}
+	return map[string]any{"round": g.Round, "from": from, "ink": ink}
 }
 
 func (g *Doodle) left(r *Room, id string) {

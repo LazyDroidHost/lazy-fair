@@ -220,6 +220,17 @@ async function teamsOf(host, size, game, there) {
   await btn(host, game).click();
 }
 
+// nobody ends a team game in which no team had a point.
+async function nobody(host, start, skip, finish) {
+  if (!await btn(host, start).count()) await btn(host, 'Start over').click();
+  await btn(host, start).click();
+  await btn(host, skip).click();
+  await btn(host, finish).click();
+  await host.getByText('Nobody got a point').waitFor();
+  await host.reload();
+  await host.getByText('Nobody got a point').waitFor();
+}
+
 const tests = {
   async home() {
     const page = await open('home', ANA, DESK), phone = await open('home', BEN, PHONE);
@@ -1015,6 +1026,13 @@ const tests = {
     await shot(g[0], 'three-over-phone');
     await btn(host, 'Start over').click();
     await host.getByText('0 of 4 players are ready').waitFor();
+    for (const [i, page] of g.entries()) {
+      await page.getByLabel('Word 1').fill(LISTS[i][0]);
+      await page.getByLabel('Word 2').fill(LISTS[i][1]);
+      await btn(page, "I'm ready").click();
+      await page.getByText("You're ready!").waitFor();
+    }
+    await nobody(host, 'Start the first round', 'Skip this team', 'Finish');
   },
 
   async teamquiz() {
@@ -1085,6 +1103,7 @@ const tests = {
     await wait(1500);
     await shot(host, 'top-over');
     await shot(one, 'top-over-phone');
+    await nobody(host, 'Ask the first question', 'Show all answers', 'Finish');
   },
 
   async dontsay() {
@@ -1117,6 +1136,7 @@ const tests = {
     await speaker.waitForFunction((was) => document.querySelector('.huge.word').textContent !== was, word);
     const second = await speaker.locator('.huge.word').textContent();
     await listener.getByText(second, { exact: true }).waitFor();
+    await wait(1100); // Nobody can hear it sooner, so the bell doesn't count before.
     await listener.locator('.bell').click();
     await speaker.waitForFunction((was) => document.querySelector('.huge.word').textContent !== was, second);
     await shot(host, 'dontsay-play');
@@ -1137,6 +1157,7 @@ const tests = {
     await wait(1500);
     await shot(host, 'dontsay-over');
     await shot(speaker, 'dontsay-over-phone');
+    await nobody(host, 'Start with a team', 'Skip this team', 'Finish');
   },
 
   async spies() {
@@ -1183,6 +1204,79 @@ const tests = {
     await shot(guesser, 'spies-over-phone');
     await btn(host, 'Play again').click();
     await find((page) => page.getByLabel('One word that leads your team'));
+  },
+
+  async race() {
+    const [host, ...g] = await room('race', 4);
+    await teamsOf(host, 2, 'Doodle Race');
+    await g[0].getByText('Sharpen your pencil').waitFor();
+    await host.getByLabel('Seconds to draw').fill('120');
+    await shot(host, 'race-setup');
+    await btn(host, 'Start the race').click();
+    await host.getByText('Get ready…').waitFor();
+    await shot(host, 'race-count');
+    const artists = [], guessers = [];
+    for (const page of g) { await page.locator('.canvasside').waitFor(); (await page.getByText('You draw for the').count() ? artists : guessers).push(page); }
+    if (artists.length !== 2) problems.push(`${artists.length} people draw instead of 2`);
+    await shot(artists[0], 'race-think-phone');
+    const word = await artists[0].locator('.wordline').textContent();
+    if (word !== await artists[1].locator('.wordline').textContent()) problems.push('the teams have different words');
+    for (const page of [host, ...guessers]) if ((await page.content()).includes(`>${word}<`)) problems.push('somebody can see the word who should not');
+    const team = async (page) => / for the (.*)$/.exec(await page.locator('.canvasside .progress').textContent())[1];
+    if (await team(guessers[0]) !== await team(artists[0])) guessers.reverse();
+    for (const page of artists) await page.getByText('No letters, please!').waitFor();
+    const line = async (artist, from, to) => {
+      await artist.locator('canvas').scrollIntoViewIfNeeded();
+      const box = await artist.locator('canvas').boundingBox(), at = ([x, y]) => [box.x + x * box.width, box.y + y * box.height];
+      await artist.mouse.move(...at(from));
+      await artist.mouse.down();
+      for (let i = 1; i <= 12; i++) { await artist.mouse.move(...at([from[0] + (to[0] - from[0]) * i / 12, from[1] + (to[1] - from[1]) * i / 12 + Math.sin(i) * 0.02])); await wait(15); }
+      await artist.mouse.up();
+    };
+    const ink = (canvas) => canvas.evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, 1000, 750).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] && (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250)) n++; return n; });
+    const same = async (what, a, b) => {
+      for (let i = 0; i < 30; i++, await wait(100)) { const [one, two] = [await ink(a), await ink(b)]; if (one > 500 && Math.abs(one - two) <= one / 50) return; }
+      problems.push(`${what}: ${await ink(a)} and ${await ink(b)} dots`);
+    };
+    const paint = async (artist, lines) => { for (const [color, from, to] of lines) { await artist.getByRole('radio', { name: color }).click(); await line(artist, from, to); } };
+    await paint(artists[0], [['Blue', [0.15, 0.75], [0.85, 0.75]], ['Red', [0.25, 0.5], [0.5, 0.2]], ['Red', [0.5, 0.2], [0.75, 0.5]]]);
+    await paint(artists[1], [['Green', [0.2, 0.3], [0.8, 0.3]], ['Purple', [0.2, 0.3], [0.5, 0.8]]]);
+    await same('the first team', artists[0].locator('canvas'), guessers[0].locator('canvas'));
+    await same('the second team', artists[1].locator('canvas'), guessers[1].locator('canvas'));
+    if (await host.locator('canvas').count()) problems.push('the big screen shows drawings too early');
+    await guessers[0].getByLabel('Your guess').fill('a grumpy cloud');
+    await btn(guessers[0], 'Guess').click();
+    await artists[0].getByText('a grumpy cloud').waitFor();
+    await shot(host, 'race-draw');
+    await shot(artists[0], 'race-draw-phone');
+    await shot(guessers[0], 'race-guess-phone');
+    if (/grumpy/.test(await guessers[1].content() + await host.content())) problems.push('the other team sees the guesses');
+    await guessers[1].reload(); // The drawing comes back.
+    await guessers[1].locator('canvas').waitFor();
+    await same('after opening the page again', artists[1].locator('canvas'), guessers[1].locator('canvas'));
+    const before = [await ink(artists[0].locator('canvas')), await ink(artists[1].locator('canvas'))], winner = await team(guessers[1]);
+    await guessers[1].getByLabel('Your guess').fill(word.toUpperCase());
+    await btn(guessers[1], 'Guess').click();
+    await host.getByText(`found it for the ${winner}!`).waitFor();
+    await host.locator('.gallery canvas').nth(1).waitFor();
+    for (const page of [host, artists[0]]) { // Everybody gets both, also the one that they haven't seen before.
+      await wait(400);
+      const after = [await ink(page.locator('.gallery canvas').nth(0)), await ink(page.locator('.gallery canvas').nth(1))].sort((a, b) => a - b);
+      [...before].sort((a, b) => a - b).forEach((n, i) => { if (Math.abs(n - after[i]) > n / 50) problems.push(`the gallery of ${page.label} has ${after} dots instead of ${before}`); });
+    }
+    await wait(2500);
+    await shot(host, 'race');
+    await shot(artists[1], 'race-show-phone');
+    await btn(host, 'Next word').click();
+    await host.getByText('They all draw the same word!').waitFor();
+    await btn(host, 'Show the word now').click();
+    await host.getByText('Nobody got it.').waitFor();
+    await btn(host, 'Finish').click();
+    await host.getByText(' win!').waitFor();
+    await wait(1500);
+    await shot(host, 'race-over');
+    await shot(g[0], 'race-over-phone');
+    await nobody(host, 'Start the race', 'Show the word now', 'Finish');
   },
 
   async coin() {
@@ -1445,7 +1539,7 @@ if (pictures && !problems.length) {
     return canvas.toDataURL('image/webp', 0.86).split(',')[1];
   }, [from, width]), 'base64'));
   mkdirSync(join(here, '../docs/images'), { recursive: true });
-  for (const name of ['lobby', 'rps', 'buzzer', 'quiz', 'closest', 'wheel', 'groups', 'order', 'doodle', 'lies', 'odd', 'likely', 'sides', 'poll', 'bingo', 'tug', 'hints', 'coin', 'three', 'top', 'dontsay', 'spies']) await save(name, read(name), 1180);
+  for (const name of ['lobby', 'rps', 'buzzer', 'quiz', 'closest', 'wheel', 'groups', 'order', 'doodle', 'lies', 'odd', 'likely', 'sides', 'poll', 'bingo', 'tug', 'hints', 'coin', 'three', 'top', 'dontsay', 'spies', 'race']) await save(name, read(name), 1180);
   for (const name of ['santa-link', 'santa-phone']) await save(name, read(name), 585);
   const phone = (name, style) => `<img class="phone" src="${read(name)}" style="${style}">`;
   const look = `<style>body{margin:0;overflow:hidden;background:transparent}img{display:block}.phone{width:292px;border:11px solid #33184a;border-radius:46px;box-shadow:0 12px 0 rgba(51,24,74,.25)}

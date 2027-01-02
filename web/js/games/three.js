@@ -1,5 +1,5 @@
 import { html, useState, useDo, sound, many, shake, Pic, Face, Button, Stepper, Countdown, Playing, Waiting } from '../lib.js';
-import { Ending, GameScores, Judged, Ready, Speaker, Team, TeamPic, TeamScores, TeamWin, cheer, mine as ofMine, wake } from '../teams.js';
+import { Ending, GameScores, Judged, Ready, Speaker, Team, TeamPic, TeamScores, TeamWin, cheer, mine as ofMine, wake, wonWith } from '../teams.js';
 
 const STAGES = [
   ['Explain it', 'i/megaphone', 'Say whatever you like, but not the word, or a part of it.'],
@@ -54,7 +54,7 @@ export function Three({ room }) {
     ${view.pool.includes(me) ? html`<${Writing} room=${room} />` : !isHost && html`<${Waiting} of="i/megaphone" title="Three rounds, the same words">You're only watching this time.<//>`}
     ${view.done.length > 0 && over()}`;
 
-  if (phase === 'over') return html`<${TeamWin} room=${room} won=${view.won}>${many(view.scores[view.won[0]], 'word')}${view.won.length > 1 ? ' each' : ''}! <//><${Words} room=${room} /><${TeamScores} room=${room} />${over({ resume: !view.ended })}`;
+  if (phase === 'over') return html`<${TeamWin} room=${room} won=${view.won}>${many(wonWith(view), 'word')}${view.won.length > 1 ? ' each' : ''}! <//><${Words} room=${room} /><${TeamScores} room=${room} />${over({ resume: !view.ended })}`;
 
   if (phase === 'show') {
     const right = view.got.filter((w) => w.right).length, last = view.stage === 3;

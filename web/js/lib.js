@@ -112,6 +112,7 @@ export const quick = {
   heard: {}, ears: new Set(),
   hear({ game, what }) {
     if (!what.from || !this.heard[game]) this.heard[game] = [];
+    for (const [of, { from }] of Object.entries(what.papers || {})) { if (!from) for (const old of this.heard[game]) delete old.papers[of]; } // This drawing starts again.
     this.heard[game].push(what);
     for (const ear of this.ears) ear(game, what);
   },

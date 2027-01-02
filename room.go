@@ -69,6 +69,7 @@ type Room struct {
 	Top     *Top     `json:",omitempty"`
 	Dontsay *Dontsay `json:",omitempty"`
 	Spies   *Spies   `json:",omitempty"`
+	Race    *Race    `json:",omitempty"`
 
 	hub     *hub
 	mu      sync.Mutex
@@ -112,7 +113,7 @@ type Game interface {
 
 // quick is for games in which something changes many times per second. Then only that goes to the pages, instead of everything.
 type quick interface {
-	quick(c *conn) any // What this page doesn't have yet, or nil.
+	quick(c *conn) any // What this page doesn't have yet, or nil. Nothing in it may change later: it's read without the lock.
 }
 
 // A game returns quickly when only its quick part has changed.
@@ -230,6 +231,11 @@ func (r *Room) game(name string) Game {
 			r.Spies = &Spies{Phase: "setup"}
 		}
 		return r.Spies
+	case "race":
+		if r.Race == nil {
+			r.Race = &Race{Phase: "setup", Seconds: 90}
+		}
+		return r.Race
 	}
 	return nil
 }
@@ -302,6 +308,9 @@ func (r *Room) started() []Game {
 	}
 	if r.Spies != nil {
 		games = append(games, r.Spies)
+	}
+	if r.Race != nil {
+		games = append(games, r.Race)
 	}
 	return games
 }
@@ -663,8 +672,8 @@ type person struct {
 	Out    bool   `json:"out"`
 }
 
-// news is the quick part of the game for one page, or nil.
-func (r *Room) news(c *conn) []byte {
+// news is the quick part of the game for one page, or nil. Drawings can be big, so this is made into text when nobody waits for the lock.
+func (r *Room) news(c *conn) any {
 	g, ok := r.game(r.Game).(quick)
 	if !ok {
 		return nil
@@ -673,11 +682,7 @@ func (r *Room) news(c *conn) []byte {
 	if what == nil {
 		return nil
 	}
-	data, err := json.Marshal(map[string]any{"t": "quick", "game": r.Game, "what": what})
-	if err != nil {
-		panic(err) // Nothing in there can fail.
-	}
-	return data
+	return map[string]any{"t": "quick", "game": r.Game, "what": what}
 }
 
 // state is everything that one member's page shows.

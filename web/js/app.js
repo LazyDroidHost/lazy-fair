@@ -23,6 +23,7 @@ import { Three } from './games/three.js';
 import { Top } from './games/top.js';
 import { Dontsay } from './games/dontsay.js';
 import { Spies } from './games/spies.js';
+import { Race } from './games/race.js';
 
 // In those with "draws", only who takes part is in the game. The others are for everybody.
 const GAMES = {
@@ -36,6 +37,7 @@ const GAMES = {
   top: { name: 'Top Answers', about: 'For teams. Six hidden answers: who finds the best?', pics: ['i/1st-place-medal', 'i/clipboard', 'i/thinking-face'], play: Top, draws: true },
   dontsay: { name: "Don't Say It", about: 'For teams. Explain it without the five forbidden words.', pics: ['i/speech-balloon', 'i/shushing-face', 'i/bellhop-bell'], play: Dontsay, draws: true },
   spies: { name: 'Word Spies', about: 'Two teams, 24 words, and clues from your chief.', pics: ['i/eyes', 'i/ninja', 'i/collision'], play: Spies, draws: true },
+  race: { name: 'Doodle Race', about: 'For teams. All draw the same word. Who finds it first?', pics: ['i/pencil', 'i/rocket', 'i/paintbrush'], play: Race, draws: true },
   likely: { name: "Who's Most Likely To…?", about: 'One question, and everybody votes for somebody.', pics: ['i/eyes', 'i/zany-face', 'i/speech-balloon'], play: Likely, draws: true },
   sides: { name: 'This or That', about: 'Pizza or tacos? Run to your side!', pics: ['t/pizza', 'i/balance-scale', 't/taco'], play: Sides },
   poll: { name: 'Quick Poll', about: 'Ask the room. Two choices or twenty.', pics: ['i/raising-hands', 'i/bar-chart', 'i/ballot-box-with-ballot'], play: Poll },

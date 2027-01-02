@@ -1,5 +1,5 @@
 import { html, useState, useDo, sound, many, shake, Pic, Face, Button, Stepper, Countdown, Playing, Waiting } from '../lib.js';
-import { Ending, GameScores, Judged, Ready, Speaker, Team, TeamPic, TeamScores, TeamWin, cheer, mine as ofMine, wake } from '../teams.js';
+import { Ending, GameScores, Judged, Ready, Speaker, Team, TeamPic, TeamScores, TeamWin, cheer, mine as ofMine, wake, wonWith } from '../teams.js';
 
 function Setup({ room }) {
   const { view } = room;
@@ -28,7 +28,7 @@ export function Dontsay({ room }) {
   useDo(wrong, () => { if (wrong) { sound.buzz(); if (mine) shake(200); } });
   if (phase === 'setup') return isHost ? html`<${Setup} room=${room} key=${round} />` : html`<${Waiting} of="i/shushing-face" title="Watch your words!">${room.host.name} is about to start.<//>`;
   const sure = 'Delete the points of this game?';
-  if (phase === 'over') return html`<${TeamWin} room=${room} won=${view.won}>${many(view.scores[view.won[0]], 'word')}! <//><${GameScores} room=${room} title="All words" /><${TeamScores} room=${room} /><${Ending} room=${room} sure=${sure} resume=${!view.ended} />`;
+  if (phase === 'over') return html`<${TeamWin} room=${room} won=${view.won}>${many(wonWith(view), 'word')}! <//><${GameScores} room=${room} title="All words" /><${TeamScores} room=${room} /><${Ending} room=${room} sure=${sure} resume=${!view.ended} />`;
   const scores = html`<${GameScores} room=${room} title="Words so far" />`;
 
   if (phase === 'ready') return html`<p class="progress needed">Turn ${view.taken + 1} of ${view.each}</p><${Speaker} room=${room} button="Show me the first card">${mine ? `You have ${many(view.seconds, 'second')}. Keep your phone away from your team, and don't use any part of a forbidden word.`
