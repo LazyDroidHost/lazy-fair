@@ -2,7 +2,7 @@
 
 <p align="center"><strong>A little funfair in everybody's pocket.</strong></p>
 
-<p align="center">Sixteen party games for your pub quiz, your team meeting or your family dinner.<br>
+<p align="center">Eighteen party games for your pub quiz, your team meeting or your family dinner.<br>
 Open a room, show the QR code, and play. <strong>No app, no accounts, no ads.</strong></p>
 
 <p align="center"><img src="docs/images/hero.webp" alt="LazyFair on a big screen, with a QR code and a Ferris wheel full of animals, and on two phones: a quiz question, and a big red buzzer." width="860"></p>
@@ -22,12 +22,14 @@ Open a room, show the QR code, and play. <strong>No app, no accounts, no ads.</s
 | 🎨 **Doodle Guess** | One draws, and the lines show up on all screens at once. Everybody else types what it could be |
 | 🤥 **Two Truths and a Lie** | Everybody writes three things about themselves. Who finds the lie? |
 | 🐑 **Odd One Out** | All know the secret word, except one. One hint each, and then you vote |
+| 💡 **One Hint Each** | One of you looks for the secret word, and everybody else writes one hint. The same hint twice? Both are gone. You win or lose together |
 | 👀 **Who's Most Likely To…?** | One question, and everybody votes for somebody. Nobody sees who voted for whom |
 | ⚖️ **This or That** | Pizza or tacos? Everybody's animal runs to one side |
 | 📊 **Quick Poll** | Ask the room, with 2 to 20 choices. Your guests can add their own, if you let them |
 | 🎱 **Bingo** | A card on every phone. You draw the numbers, or they come by themselves |
 | 💪 **Tug of War** | Two teams tap as fast as they can, and the rope moves live |
 | 🎯 **Closest Guess** | How many candies are in the jar? The closest number wins, and if two are as close, the faster one |
+| 🪙 **Heads or Tails** | Pick a side, and the coin flies. Whoever is wrong is out, and the last one standing wins. For 2 people or 100 |
 | 🎡 **Spin the Wheel** | Picks one person: for the raffle, for who goes first, or for who does the dishes |
 | 🌮 **Group Mixer** | Teams by pure chance. You could end up with the Wobbly Tacos |
 | 🦆 **Who Goes When** | Gets all your ducks in a row, in a random order |
@@ -84,7 +86,7 @@ docker run -d --name lazy-fair -p 8080:8080 -v lazy-fair:/data ghcr.io/lazydroid
 | [Playing, game by game](docs/PLAYING.md) | [Settings, proxies and backups](docs/SETTINGS.md) | [Development](docs/DEVELOPMENT.md) |
 | [Privacy and safety](docs/PRIVACY.md) | [LazyDroidHost](docs/LAZYDROIDHOST.md), [standalone](docs/STANDALONE.md), [containers](docs/CONTAINERS.md) | [Another game](docs/DEVELOPMENT.md#another-game) |
 
-Something broken, or an idea for a seventeenth booth? [Tell us](https://github.com/LazyDroidHost/lazy-fair/issues).
+Something broken, or an idea for a nineteenth booth? [Tell us](https://github.com/LazyDroidHost/lazy-fair/issues).
 
 ## License
 

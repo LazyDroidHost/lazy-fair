@@ -37,7 +37,7 @@ their pictures in `browser-test/shots` and `browser-test/shots-phones`. **Look a
 | `room.go` | One room: its members, what they may do, and what each of them gets to see |
 | `conn.go` | One open page: its WebSocket, and how far away it is |
 | `site.go` | Everything else over HTTP: the files, opening and joining, the QR code, the limits |
-| `game_*.go` | The rules of each game. `words.go` has the words for Doodle Guess and Odd One Out |
+| `game_*.go` | The rules of each game. `words.go` has the words for Doodle Guess, Odd One Out and One Hint Each |
 | `dice.go` | Where all chance comes from. Draw with `dice`, never with `rand` itself: a test checks that |
 | `web/js/app.js` | The pages around the games |
 | `web/js/lib.js`, `web/js/net.js` | What all games share, and the connection |

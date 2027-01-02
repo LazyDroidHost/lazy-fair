@@ -27,6 +27,8 @@
 [data-game="sides"] { --pop: #b3590a; --deep: #7a3a02; --stripe: #ffe9d0; }
 [data-game="poll"] { --pop: #1f7a5a; --deep: #0e523a; --stripe: #d6f3e7; }
 [data-game="bingo"] { --pop: #3d4db3; --deep: #252f7d; --stripe: #e0e4ff; }
+[data-game="hints"] { --pop: #7b5a00; --deep: #523b00; --stripe: #fff0b8; }
+[data-game="coin"] { --pop: #2a6f97; --deep: #134663; --stripe: #d9edf9; }
 [data-game="tug"] { --pop: #8a5426; --deep: #5c3412; --stripe: #f5e6d6; }
 :root[data-game="rps"] { --sky: #ff9e57; --air: #ffe9b8; --far: #e6bd60; --near: #cf9a3f; --grass: #bd8730; }
 :root[data-game="buzzer"] { --sky: #ff8a80; --air: #ffe7d1; --far: #96d47f; --near: #5fb35c; --grass: #4d9f4e; }
@@ -562,6 +564,23 @@ label.full { width: 100%; }
 .done .side:not(.best) { opacity: .65; }
 .done .side.best { outline: 6px solid var(--gold); }
 .or { position: absolute; left: 50%; top: 76px; width: 54px; height: 54px; margin-left: -27px; display: grid; place-items: center; border-radius: 50%; background: var(--pop); color: #fff; border: 4px solid #fff; font: 400 1.2rem var(--head); transform: rotate(-8deg); }
+
+/* Heads or tails */
+.field.short .side { min-height: 0; }
+.panel .herd span { animation: none; } /* They stand, and don't run to a side. */
+.coin { width: 170px; height: 170px; margin: 6px; }
+.coin div { position: relative; height: 100%; }
+.coin span { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff0b0, #ffd04a 58%, #f0ae1c); border: 9px solid #e09a10; }
+.coin span + span { visibility: hidden; transform: scaleY(-1); }
+/* Six turns in the 2.2 seconds that coin.js waits. The sides take turns by themselves: Safari doesn't always hide the back of things. */
+.coin.flying { animation: toss 2.2s; }
+.flying div { animation: flip calc(2.2s / 6) linear 6; }
+.flying span { animation: front calc(2.2s / 6) 6; }
+.flying span + span { animation-name: back; }
+@keyframes toss { 50% { transform: translateY(-70px) scale(1.25); } }
+@keyframes flip { to { transform: rotateX(360deg); } }
+@keyframes front { 0%, 24.9% { visibility: visible; } 25%, 74.9% { visibility: hidden; } 75%, 100% { visibility: visible; } }
+@keyframes back { 0%, 24.9% { visibility: hidden; } 25%, 74.9% { visibility: visible; } 75%, 100% { visibility: hidden; } }
 
 /* Two truths and a lie */
 .fieldname { display: flex; align-items: center; gap: 8px; }

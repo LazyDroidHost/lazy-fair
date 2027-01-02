@@ -39,7 +39,7 @@ Teddy bear, Candy, Duck, Goat, Sleepy face, Nerd face, Exploding head, Face scre
 Artist palette, Paintbrush, Crayon, Framed picture, Lying face, Smiling face with halo, Face with monocle, Ballot box with ballot, Bar chart, Raising hands,
 Pool 8 ball, Input numbers, Disguised face, Ninja, Ewe, Magnifying glass tilted left, Balance scale, Left-right arrow, Knot, Flexed biceps, Speech balloon, Clipboard,
 Hot beverage, Teacup without handle, Beach with umbrella, Snow-capped mountain, Books, Clapper board, Sunrise, Night with stars, Bicycle, Automobile, Tent, Hotel,
-Chocolate bar, Airplane, Locomotive, Soccer ball, Video game, Guitar, Musical keyboard, Cooked rice, Spaghetti, Soft ice cream, Birthday cake, Umbrella with rain drops, House, Castle,
+Chocolate bar, Airplane, Locomotive, Soccer ball, Video game, Guitar, Musical keyboard, Cooked rice, Spaghetti, Soft ice cream, Coin, Light bulb, Birthday cake, Umbrella with rain drops, House, Castle,
 Dog, Cat, Dragon"""
 
 

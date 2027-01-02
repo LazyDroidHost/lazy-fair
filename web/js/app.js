@@ -16,6 +16,8 @@ import { Sides } from './games/sides.js';
 import { Poll } from './games/poll.js';
 import { Bingo } from './games/bingo.js';
 import { Tug } from './games/tug.js';
+import { Hints } from './games/hints.js';
+import { Coin } from './games/coin.js';
 
 // In those with "draws", only who takes part is in the game. The others are for everybody.
 const GAMES = {
@@ -24,6 +26,7 @@ const GAMES = {
   doodle: { name: 'Doodle Guess', about: 'One draws, everybody else guesses.', pics: ['i/crayon', 'i/artist-palette', 'i/framed-picture'], play: Doodle, draws: true },
   lies: { name: 'Two Truths and a Lie', about: 'How well do you know each other?', pics: ['i/smiling-face-with-halo', 'i/lying-face', 'i/face-with-monocle'], play: Lies, draws: true },
   odd: { name: 'Odd One Out', about: 'All know the secret word. Except one.', pics: ['i/magnifying-glass-tilted-left', 'i/ewe', 'i/disguised-face'], play: Odd, draws: true },
+  hints: { name: 'One Hint Each', about: 'One secret word. Everybody wins together.', pics: ['i/speech-balloon', 'i/light-bulb', 'i/handshake'], play: Hints, draws: true },
   likely: { name: "Who's Most Likely To…?", about: 'One question, and everybody votes for somebody.', pics: ['i/eyes', 'i/zany-face', 'i/speech-balloon'], play: Likely, draws: true },
   sides: { name: 'This or That', about: 'Pizza or tacos? Run to your side!', pics: ['t/pizza', 'i/balance-scale', 't/taco'], play: Sides },
   poll: { name: 'Quick Poll', about: 'Ask the room. Two choices or twenty.', pics: ['i/raising-hands', 'i/bar-chart', 'i/ballot-box-with-ballot'], play: Poll },
@@ -31,6 +34,7 @@ const GAMES = {
   tug: { name: 'Tug of War', about: 'Two teams tap as fast as they can.', pics: ['i/flexed-biceps', 'i/knot', 'i/goat'], play: Tug, draws: true },
   closest: { name: 'Closest Guess', about: 'One secret number. Who gets nearest?', pics: ['i/jar', 'i/bullseye', 'i/thinking-face'], play: Closest },
   rps: { name: 'Rock Paper Scissors', about: 'Two fight. Everybody else cheers.', pics: ['i/rock', 'i/page-facing-up', 'i/scissors'], play: Rps },
+  coin: { name: 'Heads or Tails', about: 'Wrong side? Out! The last one standing wins.', pics: ['a/lion', 'i/coin', 'a/peacock'], play: Coin, draws: true },
   wheel: { name: 'Spin the Wheel', about: 'Somebody has to win. Or to go first.', pics: ['i/slot-machine', 'i/ticket', 'i/crown'], play: Wheel, draws: true },
   groups: { name: 'Group Mixer', about: 'Teams by pure chance. Silly names included.', pics: ['t/taco', 't/pineapple', 't/doughnut'], play: Groups, draws: true },
   order: { name: 'Who Goes When', about: 'Shuffles everybody into a line.', pics: ['i/duck', 'i/shuffle-tracks-button', 'i/goat'], play: Order, draws: true },

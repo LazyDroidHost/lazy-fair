@@ -63,6 +63,8 @@ type Room struct {
 	Bingo   *Bingo   `json:",omitempty"`
 	Tug     *Tug     `json:",omitempty"`
 	Doodle  *Doodle  `json:",omitempty"`
+	Hints   *Hints   `json:",omitempty"`
+	Coin    *Coin    `json:",omitempty"`
 
 	hub     *hub
 	mu      sync.Mutex
@@ -194,6 +196,16 @@ func (r *Room) game(name string) Game {
 			r.Doodle = &Doodle{Phase: "setup", Seconds: 80, Scores: map[string]int{}}
 		}
 		return r.Doodle
+	case "hints":
+		if r.Hints == nil {
+			r.Hints = &Hints{Phase: "setup"}
+		}
+		return r.Hints
+	case "coin":
+		if r.Coin == nil {
+			r.Coin = &Coin{Phase: "setup", Seconds: 10}
+		}
+		return r.Coin
 	}
 	return nil
 }
@@ -248,6 +260,12 @@ func (r *Room) started() []Game {
 	}
 	if r.Doodle != nil {
 		games = append(games, r.Doodle)
+	}
+	if r.Hints != nil {
+		games = append(games, r.Hints)
+	}
+	if r.Coin != nil {
+		games = append(games, r.Coin)
 	}
 	return games
 }

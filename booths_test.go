@@ -697,3 +697,202 @@ func TestNear(t *testing.T) {
 		}
 	}
 }
+
+func TestHints(t *testing.T) {
+	p := newPlay(t, "hints", 4)
+	g := p.room.Hints
+	p.do(0, Action{Do: "out", ID: p.id(3), On: true})
+	p.do(0, Action{Do: "out", ID: p.id(4), On: true})
+	p.fails("too few", 0, Action{Do: "next"})
+	p.do(0, Action{Do: "out", ID: p.id(3), On: false})
+	p.do(0, Action{Do: "out", ID: p.id(4), On: false})
+	p.do(1, Action{Do: "next"})
+	want(t, "phase after a guest wants to start", g.Phase, "setup")
+	p.do(0, Action{Do: "next"})
+	want(t, "writers", len(g.Writers), 3)
+	want(t, "time without a limit", g.next(), int64(0))
+	g.Word = "hot dog"
+	guesser, w := p.index(g.Guesser), []int{}
+	for _, id := range g.Writers {
+		w = append(w, p.index(id))
+	}
+	secret := func(when string, hints ...string) {
+		t.Helper()
+		for who := range 5 {
+			see, writes := p.sees(who), slices.Contains(w, who)
+			if strings.Contains(see, `"hot dog"`) != writes {
+				t.Errorf("%s: person %d, who writes: %v, sees the word: %v", when, who, writes, !writes)
+			}
+			for _, hint := range hints {
+				if !writes && strings.Contains(see, hint) {
+					t.Errorf("%s: person %d sees %q", when, who, hint)
+				}
+			}
+		}
+	}
+	hint := func(who int, text string) error {
+		return p.try(who, Action{Do: "hint", Text: text, Round: g.Round})
+	}
+	for _, text := range []string{"two words", "dog", "HOT", "Hotdogs", "hot-dog"} {
+		p.fails(text, w[0], Action{Do: "hint", Text: text, Round: g.Round})
+	}
+	hint(guesser, "me")
+	hint(0, "host")
+	p.do(w[0], Action{Do: "hint", Text: "late", Round: g.Round - 1})
+	want(t, "hints from who may not write, or for another word", len(g.Hints), 0)
+	p.fails("no hints yet", 0, Action{Do: "skip", Value: "write", Round: g.Round})
+	hint(w[0], "Bun")
+	hint(w[0], "Mustard") // Changes their mind.
+	hint(w[1], "mustards")
+	secret("while they write", "Mustard", "mustards")
+	if strings.Contains(p.sees(w[2]), "ustard") {
+		t.Error("a hint can be seen before all are there")
+	}
+	want(t, "phase while one is missing", g.Phase, "write")
+	hint(w[2], "Sausage")
+	want(t, "phase when all have written", g.Phase, "guess")
+	secret("while they guess", "Mustard", "mustards")
+	if !strings.Contains(p.sees(guesser), "Sausage") || !strings.Contains(p.sees(w[2]), "Mustard") {
+		t.Error("a hint is missing")
+	}
+	want(t, "hints that are gone", len(g.gone()), 2)
+	p.do(w[0], Action{Do: "guess", Text: "hot dog", Round: g.Round})
+	p.do(0, Action{Do: "skip", Value: "write", Round: g.Round}) // A second tap, when it has gone on already.
+	want(t, "phase after somebody else guesses", g.Phase, "guess")
+	p.do(guesser, Action{Do: "guess", Text: "Hot Dogs!", Round: g.Round})
+	want(t, "right", g.Right, true)
+	want(t, "points", g.Points, 1)
+	want(t, "the word in the end", p.view(guesser)["word"], any("hot dog"))
+
+	// The host can say that a guess counts, or doesn't.
+	mark := func(on bool) { p.do(0, Action{Do: "mark", On: on, Round: g.Round}) }
+	mark(true)
+	want(t, "points when it's right already", g.Points, 1)
+	mark(false)
+	mark(false)
+	want(t, "points after taking it back", fmt.Sprint(g.Points, g.Words, g.Past), "0 1 [{hot dog false}]")
+	mark(true)
+
+	// Everybody has a turn before somebody has a second one.
+	had := map[string]bool{g.Guesser: true}
+	for range 3 {
+		p.do(0, Action{Do: "next", Round: g.Round})
+		had[g.Guesser] = true
+		for _, id := range g.Writers {
+			hint(p.index(id), "same")
+		}
+		want(t, "hints that are gone when all are the same", len(g.gone()), 3)
+		p.do(p.index(g.Guesser), Action{Do: "pass", Round: g.Round})
+		mark(true)
+		want(t, "right after passing", g.Right, false)
+	}
+	want(t, "people who have guessed", len(had), 4)
+	last := g.Guesser
+	p.do(0, Action{Do: "next", Round: g.Round})
+	if g.Guesser == last {
+		t.Error("somebody guesses twice in a row")
+	}
+	words := g.Words
+	p.do(0, Action{Do: "kick", ID: g.Guesser})
+	want(t, "phase after the one who guesses has left", g.Phase, "setup")
+	want(t, "words after that", g.Words, words)
+	p.do(0, Action{Do: "finish"})
+	want(t, "phase in the end", g.Phase, "over")
+	want(t, "words on the list", len(p.view(1)["past"].([]any)), 4)
+	p.do(0, Action{Do: "resume"})
+	want(t, "phase after going on", g.Phase, "setup")
+
+	p.do(0, Action{Do: "next", Round: g.Round, Seconds: 20})
+	p.wakeAt(g.EndsAt + votesLate)
+	want(t, "phase after the time for hints", g.Phase, "guess")
+	p.do(p.index(g.Guesser), Action{Do: "guess", Text: g.Word, Round: g.Round, at: g.EndsAt + 1})
+	want(t, "phase after a guess that is too late", g.Phase, "guess")
+	p.wakeAt(g.EndsAt + votesLate)
+	want(t, "phase after the time for the guess", g.Phase, "show")
+	p.do(0, Action{Do: "new"})
+	want(t, "what stays", fmt.Sprint(g.Words, g.Points, g.Seconds), "0 0 20")
+}
+
+func TestTells(t *testing.T) {
+	for _, one := range []struct {
+		hint, word string
+		tells      bool
+	}{
+		{"pineapples", "pineapple", true}, {"Pizzaparty", "pizza", true}, {"bulb", "light bulb", true}, {"star", "stars", true},
+		{"giant", "ant", false}, {"fruit", "pineapple", false}, {"🍕", "pizza", false}, {"snow", "snowman", false},
+	} {
+		want(t, one.hint+" for "+one.word, tells(one.hint, one.word), one.tells)
+	}
+}
+
+func TestCoin(t *testing.T) {
+	p := newPlay(t, "coin", 5)
+	g := p.room.Coin
+	p.do(1, Action{Do: "start"})
+	want(t, "phase after a guest wants to start", g.Phase, "setup")
+	p.do(0, Action{Do: "start", Seconds: 1})
+	want(t, "the shortest time", g.EndsAt-g.OpenAt, int64(5000))
+	want(t, "standing", len(g.In), 5) // Not the host.
+	pick := func(who, side int) { p.do(who, Action{Do: "pick", N: side, Round: g.Round}) }
+	pick(0, 1)
+	pick(1, 2)
+	p.do(1, Action{Do: "pick", N: 1, Round: g.Round - 1})
+	p.do(1, Action{Do: "pick", N: 1, Round: g.Round, at: g.EndsAt + 1})
+	want(t, "picks that don't count", len(g.Picks), 0)
+	pick(1, 0)
+	pick(1, 1)
+	if see := p.sees(2); strings.Contains(see, "picks") || strings.Contains(see, `"side"`) {
+		t.Error("somebody sees what others have picked")
+	}
+	want(t, "my own pick", p.view(1)["mine"], any(1.0))
+	pick(2, 1)
+	pick(3, 0)
+	p.wakeAt(g.EndsAt + votesLate) // The last two are asleep.
+	right := []string{p.id(3)}
+	if g.Side == 1 {
+		right = []string{p.id(1), p.id(2)}
+	}
+	want(t, "who is right", fmt.Sprint(g.In), fmt.Sprint(right))
+	want(t, "phase", g.Phase == "done", len(right) == 1)
+
+	// The coin can't be told how to land, so these go on until each case has come up.
+	p.do(0, Action{Do: "new"})
+	sides, wrong, won := map[int]bool{}, false, false
+	for range 200 {
+		if g.Phase != "show" {
+			p.do(0, Action{Do: "start", Round: g.Round})
+		} else {
+			p.do(0, Action{Do: "next", Round: g.Round})
+		}
+		before := slices.Clone(g.In)
+		for i, id := range before {
+			pick(p.index(id), i%2*(len(before)%2)) // All the same when they are even, or both sides.
+		}
+		sides[g.Side] = true
+		if len(before)%2 == 0 {
+			wrong = wrong || g.Side == 1
+			want(t, "standing when all have the same", len(g.In), len(before))
+			p.do(0, Action{Do: "new"})
+			p.do(0, Action{Do: "start", Round: g.Round})
+			for i, id := range slices.Clone(g.In) {
+				pick(p.index(id), min(i, 1))
+			}
+			won = won || g.Phase == "done"
+		}
+	}
+	want(t, "sides that came up, all wrong, and a winner", fmt.Sprint(len(sides), wrong, won), "2 true true")
+
+	p.do(0, Action{Do: "new"})
+	p.do(0, Action{Do: "start", Round: g.Round})
+	p.wakeAt(g.EndsAt + votesLate)
+	want(t, "standing when all are asleep", len(g.In), 5)
+	p.do(0, Action{Do: "next", Round: g.Round})
+	for range 4 {
+		want(t, "phase while there are others", g.Phase, "pick")
+		p.do(0, Action{Do: "kick", ID: g.In[0]})
+	}
+	want(t, "phase when only one is left", g.Phase, "done")
+	p.do(0, Action{Do: "kick", ID: g.In[0]})
+	want(t, "phase after the winner has left", g.Phase, "setup")
+	p.fails("nobody is here", 0, Action{Do: "start", Round: g.Round})
+}

@@ -810,6 +810,116 @@ const tests = {
     await g[0].locator('.timer').waitFor(); // The limit stays.
   },
 
+  async hints() {
+    const [host, ...g] = await room('hints', 4);
+    const names = [BEN, CHLOE, DONG, NAMES[4]];
+    await booth(host, 'One Hint Each');
+    await g[0].getByText('One word, many hints').waitFor();
+    await btn(host, 'Choose who guesses').waitFor();
+    await shot(host, 'hints-setup');
+    await shot(g[0], 'hints-wait-phone');
+    const roles = async () => {
+      await host.getByText('has to guess').first().waitFor();
+      const who = names.indexOf((await host.locator('.speaker h2').textContent()).replace(' has to guess', ''));
+      await g[who].getByText('You guess!').waitFor();
+      return [g[who], g.filter((_, i) => i !== who)];
+    };
+    await btn(host, 'Choose who guesses').click();
+    let [guesser, writers] = await roles();
+    await Promise.all(writers.map((page) => page.locator('.secretcard').waitFor()));
+    const word = await writers[0].locator('.huge.word').textContent();
+    for (const page of [host, guesser]) if ((await page.content()).includes(`>${word}<`)) problems.push('somebody can see the secret word who should not');
+    await shot(writers[0], 'hints-write-phone');
+    await shot(guesser, 'hints-guesser-phone');
+    for (const [i, hint] of ['Zigzag', 'zigzags', 'Incomprehensibilities'].entries()) {
+      await writers[i].getByLabel('One word as a hint').fill(hint);
+      if (i === 2) { await shot(writers[0], 'hints-sent-phone'); await shot(host, 'hints-write'); }
+      await btn(writers[i], 'Send it').click();
+      if (i < 2) await writers[i].getByText('Your hint:').waitFor();
+    }
+    await guesser.getByText('Incomprehensibilities').waitFor();
+    if (/zigzag/i.test(await guesser.content() + await host.content())) problems.push('the hints that are the same can be seen');
+    await writers[0].getByText('zigzags').waitFor();
+    await shot(guesser, 'hints-guess-phone');
+    await shot(writers[0], 'hints-thinking-phone');
+    await shot(host, 'hints-guess');
+    await guesser.getByLabel('What is the word?').fill('Something else');
+    await btn(guesser, "That's it!").click();
+    await host.getByText('Not quite!').waitFor();
+    await wait(500);
+    await shot(host, 'hints-wrong');
+    await btn(host, 'Close enough, it counts').click();
+    await guesser.getByText('Right!').waitFor();
+    await wait(2200);
+    await shot(host, 'hints');
+    await shot(guesser, 'hints-right-phone');
+    await btn(host, 'Next word').click();
+    [guesser, writers] = await roles();
+    await writers[0].getByLabel('One word as a hint').fill('Lonely');
+    await btn(writers[0], 'Send it').click();
+    await host.getByText('1 of 3 hints is here').waitFor();
+    await btn(host, 'Go on without the rest').click();
+    await btn(guesser, 'No idea').click();
+    await host.getByText('no idea').waitFor();
+    await btn(host, 'Finish').click();
+    await host.getByText('1 of 2').waitFor();
+    await wait(2500);
+    await shot(host, 'hints-over');
+    await shot(g[0], 'hints-over-phone');
+    await btn(host, 'Start over').click();
+    await host.getByText('Time limit').click();
+    await host.getByLabel('Seconds for the hints').fill('5');
+    await shot(host, 'hints-limit');
+    await btn(host, 'Choose who guesses').click();
+    await g[0].locator('.timer').waitFor();
+    await shot(g[0], 'hints-limit-phone');
+    await host.getByText('There are no hints').waitFor(); // Nobody has to go on.
+    await host.getByText('has no idea').waitFor();
+  },
+
+  async coin() {
+    const [host, ...g] = await room('coin', 6);
+    await booth(host, 'Heads or Tails');
+    await g[0].getByText('Heads or tails?').waitFor();
+    await btn(host, 'Everybody, stand up!').waitFor();
+    await shot(host, 'coin-setup');
+    await shot(g[0], 'coin-wait-phone');
+    await btn(host, 'Everybody, stand up!').click();
+    await g[0].getByText("Pick a side, or you're out!").waitFor();
+    await shot(g[0], 'coin-pick-phone');
+    await shot(host, 'coin-pick');
+    let outs = 0, flips = 0;
+    for (; flips < 40; flips++) {
+      const playing = [];
+      for (const page of g) { await page.locator('.timer').waitFor(); if (await page.locator('.sideBtn').count()) playing.push(page); }
+      if (playing.length < g.length && !outs++) await shot(g.find((page) => !playing.includes(page)), 'coin-out-phone');
+      for (const [i, page] of playing.entries()) await btn(page, i % 2 ? 'Tails' : 'Heads').click();
+      await host.getByText('Up it goes…').waitFor();
+      if (!flips) { await wait(900); await host.screenshot({ path: join(shots, 'coin-flying.png') }); if (await host.locator('.side.best').count()) problems.push('the coin tells how it lands before it does'); }
+      await host.locator('.toss h2').filter({ hasText: /^(Heads|Tails)!$/ }).waitFor();
+      const lies = await host.evaluate(() => {
+        const up = [...document.querySelectorAll('.toss .coin span')].filter((e) => getComputedStyle(e).visibility === 'visible').map((e) => e.querySelector('img').src.includes('lion') ? 'Heads!' : 'Tails!');
+        return up.join() === document.querySelector('.toss h2').textContent ? '' : up.join();
+      });
+      if (lies) problems.push(`the coin shows another side than the text: ${lies}`);
+      if (await host.locator('.champion').count()) break;
+      await wait(400);
+      if (!flips) { await shot(host, 'coin'); await shot(g[0], 'coin-show-phone'); }
+      await btn(host, 'Next flip').click();
+    }
+    await host.getByText('is the last one standing!').waitFor();
+    await wait(2500);
+    await shot(host, 'coin-done');
+    for (const page of g) if (await page.getByText('You are the last one standing!').count()) await shot(page, 'coin-won-phone');
+    await btn(host, 'Start over').click();
+    await host.getByLabel('Seconds to pick').fill('5');
+    await btn(host, 'Everybody, stand up!').click();
+    await btn(g[0], 'Heads').click(); // The others are too slow. If Ben is wrong, he was still the only one who was awake.
+    await g[0].getByText('You are the last one standing!').waitFor();
+    await btn(host, 'Play again').click();
+    await g[1].getByText("Pick a side, or you're out!").waitFor();
+  },
+
   async bingo() {
     const [host, ...g] = await room('bingo', 3);
     await booth(host, 'Bingo');
@@ -1026,7 +1136,7 @@ if (pictures && !problems.length) {
     return canvas.toDataURL('image/webp', 0.86).split(',')[1];
   }, [from, width]), 'base64'));
   mkdirSync(join(here, '../docs/images'), { recursive: true });
-  for (const name of ['lobby', 'rps', 'buzzer', 'quiz', 'closest', 'wheel', 'groups', 'order', 'doodle', 'lies', 'odd', 'likely', 'sides', 'poll', 'bingo', 'tug']) await save(name, read(name), 1180);
+  for (const name of ['lobby', 'rps', 'buzzer', 'quiz', 'closest', 'wheel', 'groups', 'order', 'doodle', 'lies', 'odd', 'likely', 'sides', 'poll', 'bingo', 'tug', 'hints', 'coin']) await save(name, read(name), 1180);
   for (const name of ['santa-link', 'santa-phone']) await save(name, read(name), 585);
   const phone = (name, style) => `<img class="phone" src="${read(name)}" style="${style}">`;
   const look = `<style>body{margin:0;overflow:hidden;background:transparent}img{display:block}.phone{width:292px;border:11px solid #33184a;border-radius:46px;box-shadow:0 12px 0 rgba(51,24,74,.25)}

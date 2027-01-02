@@ -4,8 +4,9 @@ How a room works, and what each booth can do.
 
 - [Open a room](#open-a-room)
 - [The booths](#the-booths): [First to Buzz](#first-to-buzz) · [Quiz Show](#quiz-show) · [Doodle Guess](#doodle-guess) ·
-  [Two Truths and a Lie](#two-truths-and-a-lie) · [Odd One Out](#odd-one-out) · [Who's Most Likely To…?](#whos-most-likely-to) ·
+  [Two Truths and a Lie](#two-truths-and-a-lie) · [Odd One Out](#odd-one-out) · [One Hint Each](#one-hint-each) · [Who's Most Likely To…?](#whos-most-likely-to) ·
   [This or That](#this-or-that) · [Quick Poll](#quick-poll) · [Bingo](#bingo) · [Tug of War](#tug-of-war) · [Closest Guess](#closest-guess) ·
+  [Heads or Tails](#heads-or-tails) ·
   [Spin the Wheel](#spin-the-wheel) · [Group Mixer](#group-mixer) · [Who Goes When](#who-goes-when) ·
   [Rock Paper Scissors](#rock-paper-scissors) · [Instant Santa](#instant-santa)
 - [If something goes wrong](#if-something-goes-wrong)
@@ -136,6 +137,23 @@ For three players or more. Everybody gets the same secret word, except one. That
 - **Skip** goes on if somebody has fallen asleep.
 - You as the host don't see the word, so you can show the page on a big screen.
 
+### One Hint Each
+
+For three players or more, and all of you are one team. One player looks for a secret word, and the others help with one word each.
+
+1. Tap **Choose who guesses**. Chance picks somebody, and all other players see the secret word.
+2. Everybody else writes **one word as a hint**. They can change it until the last one is there.
+3. **Hints that are the same are gone**, and the one who guesses never sees them. So *yellow* for a banana may be too easy!
+4. Whoever guesses has **one try**. If it's right, the whole room gets the point.
+5. **Next word** goes on with somebody else. Everybody guesses once before somebody guesses again. **Finish** shows how many words you got.
+
+<img src="images/hints.webp" alt="The secret word, the guess, and the hints. Two of them were the same, and are crossed out." width="720">
+
+- **A typo, or nearly right?** You as the host can tap **Close enough, it counts**. That also works the other way round.
+- **Somebody takes forever?** Tap **Go on without the rest**, or switch on **Time limit**: 60 seconds for the hints and for the guess, or anything from 5 to 300.
+- A hint can't have the secret word in it. Capital letters, and an extra s at the end, make no difference.
+- You as the host don't see the word, so you can show the page on a big screen. If you're playing too, you do. Then keep your page to yourself.
+
 ### Who's Most Likely To…?
 
 *…get lost in a supermarket?* Take one of the 40 ideas, or type your own. Everybody votes for a person, and whoever has the most votes gets the stage.
@@ -220,6 +238,21 @@ For the jar of candies, the weight of the pumpkin, or the price of the sofa.
 Guests can change their guess until then, but get a new time for it. `1,234.5` and `1234,5` both work.
 
 <img src="images/closest.webp" alt="The secret number, and the guesses in order of how close they were." width="720">
+
+### Heads or Tails
+
+Everybody stands up, and the last one standing wins. It takes only a few flips, also with a hundred people, so it's a raffle that everybody plays.
+
+1. Choose how many **seconds there are to pick**: 10, unless you change it, or anything from 5 to 60.
+2. Tap **Everybody, stand up!** Each player picks heads or tails.
+3. The coin flies when all have picked, or when the time is over. **Whoever is wrong, or too slow, is out.**
+4. Tap **Next flip**, until only one is left.
+
+<img src="images/coin.webp" alt="The coin shows heads. Three animals were right, and three are out." width="720">
+
+- **Nobody was right?** Then all who have picked a side stay.
+- Nobody sees what the others pick until the coin flies.
+- Who comes in the middle of a game can play in the next one.
 
 ### Spin the Wheel
 

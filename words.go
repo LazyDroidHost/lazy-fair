@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// doodleWords are things that one can draw in a minute.
+// doodleWords are things that one can draw in a minute. One Hint Each uses these and oddWords.
 var doodleWords = strings.Split("airplane,alarm clock,anchor,ant,apple,avocado,backpack,balloon,banana,bathtub,beach,bed,bee,bicycle,birthday cake,book,bridge,broccoli,broom,bus,butterfly,cactus,camel,campfire,candle,car,carrot,castle,cat,chair,cheese,chess,cloud,coffee,cookie,crab,crocodile,crown,cup,diamond,dinosaur,dog,dolphin,door,dragon,dream,drum,duck,ear,elephant,envelope,eye,fence,fireworks,fish,flower,football,fork,frog,ghost,giraffe,glasses,glove,grapes,guitar,hamburger,hammer,hat,headphones,heart,hedgehog,helicopter,honey,horse,hospital,hot dog,house,ice cream,igloo,island,jellyfish,key,kite,ladder,lamp,laptop,leaf,lemon,light bulb,lighthouse,lightning,lion,lollipop,magnet,map,mermaid,microphone,monkey,moon,mosquito,mountain,mouse,mushroom,nest,nose,octopus,onion,owl,paintbrush,palm tree,pancakes,parachute,parrot,peacock,pencil,penguin,piano,pig,pineapple,pirate,pizza,popcorn,present,pumpkin,pyramid,queen,rabbit,radio,rainbow,robot,rocket,roller coaster,sandwich,scarf,scissors,shark,sheep,shoe,shower,skateboard,skeleton,sleeping,snail,snake,snowman,sock,spaceship,spider,spoon,squirrel,star,strawberry,submarine,suitcase,sun,sunflower,surfing,sushi,swing,sword,table,taco,teapot,telephone,telescope,tent,tiger,toilet,tomato,tooth,toothbrush,tornado,traffic light,train,treasure,tree,trophy,turtle,umbrella,unicorn,vampire,volcano,waterfall,watermelon,wedding,whale,window,wizard,zebra,zombie", ",")
 
 // oddWords are secret words, by topic. Whoever doesn't know the word still learns the topic.

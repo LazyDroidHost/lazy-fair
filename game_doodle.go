@@ -56,6 +56,9 @@ func plain(text string) string {
 	}, text)
 }
 
+// alike says if two plain words are the same, or only differ in an s at the end.
+func alike(one, two string) bool { return one == two || one == two+"s" || one+"s" == two }
+
 // near says if two words are only one letter apart.
 func near(one, two string) bool {
 	a, b := []rune(one), []rune(two)
@@ -167,7 +170,7 @@ func (g *Doodle) act(r *Room, m *Member, a Action) error {
 		if guess == "" {
 			return nil
 		}
-		if guess == word || guess == word+"s" || guess+"s" == word {
+		if alike(guess, word) {
 			g.Found[m.ID] = int(1000 - 500*max(a.at-g.OpenAt, 0)/(g.EndsAt-g.OpenAt))
 			if !r.waitsFor(g.guessers(r), func(id string) bool { return g.Found[id] > 0 }) {
 				g.reveal(r)
