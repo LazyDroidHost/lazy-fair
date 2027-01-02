@@ -36,7 +36,7 @@ To update: `docker compose pull && docker compose up -d`.
 ## Kubernetes
 
 [kubernetes.yaml](../deploy/kubernetes.yaml) has all of it: a deployment, a volume, a service, an ingress and a secret. Download it, change the
-two hostnames and the password, and run:
+two hostnames and the password, take the [newest version](https://github.com/LazyDroidHost/lazy-fair/releases/latest) of the image, and run:
 
 ```sh
 kubectl apply -f kubernetes.yaml

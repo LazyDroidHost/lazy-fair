@@ -139,13 +139,12 @@ func (g *Poll) act(r *Room, m *Member, a Action) error {
 			if next.has(text) {
 				return oops(fmt.Sprintf("“%s” is there twice.", text))
 			}
-			next.add(text, "")
+			if next.add(text, ""); len(next.Choices) > pollStart { // At once: with thousands of them, looking for those that are there twice takes long.
+				return oops(fmt.Sprintf("You can start with up to %d choices.", pollStart))
+			}
 		}
 		if len(next.Choices) < 2 {
 			return oops("A poll needs at least two choices.")
-		}
-		if len(next.Choices) > pollStart {
-			return oops(fmt.Sprintf("You can start with up to %d choices.", pollStart))
 		}
 		next.OpenAt = now()
 		next.EndsAt = next.OpenAt + int64(next.Minutes)*60_000

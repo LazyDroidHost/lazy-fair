@@ -1,7 +1,7 @@
 # LazyFair with Docker Compose: docker compose up -d
 services:
   lazy-fair:
-    image: ghcr.io/lazydroidhost/lazy-fair:latest
+    image: ghcr.io/lazydroidhost/lazy-fair:latest # Or a version, such as 1.5.0. Then it only changes when you change it here.
     restart: unless-stopped
     ports:
       - "8080:8080"

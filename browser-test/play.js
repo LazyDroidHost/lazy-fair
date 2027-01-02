@@ -269,9 +269,19 @@ const tests = {
       await btn(chloe, 'More').click();
       await btn(chloe, 'Copy my private link').click();
       const other = await open('lobby', 'Gus', PHONE);
-      await other.goto(await chloe.evaluate(() => navigator.clipboard.readText()));
+      const link = await chloe.evaluate(() => navigator.clipboard.readText());
+      await other.goto(link);
       await other.getByText(`You're in, ${CHLOE}!`).waitFor();
       if (other.url().includes('#')) problems.push('the private link stays in the address');
+      // Ben is in the room already. The link asks first, and he says no, so he has to be himself after the reload below.
+      let asked = '';
+      ben.removeAllListeners('dialog');
+      ben.once('dialog', (dialog) => { asked = dialog.message(); dialog.dismiss(); });
+      await ben.goto(link);
+      await wait(300);
+      ben.on('dialog', (dialog) => dialog.accept());
+      if (!asked.includes('for another person')) problems.push('a private link takes the place of somebody without asking');
+      if (ben.url().includes('#')) problems.push('a refused private link stays in the address');
     }
     await ben.reload();
     await ben.getByText(`You're in, ${BEN}!`).waitFor();

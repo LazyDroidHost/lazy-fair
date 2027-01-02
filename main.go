@@ -49,7 +49,7 @@ func main() {
 	stop, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer cancel()
 	// Only this device can reach it, unless HOST says otherwise. On a phone, LazyDroidHost hands on the visitors.
-	server := &http.Server{Addr: env("HOST", "127.0.0.1") + ":" + env("PORT", "8080"), Handler: site.handler(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
+	server := newServer(env("HOST", "127.0.0.1")+":"+env("PORT", "8080"), site.handler())
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -65,6 +65,11 @@ func main() {
 	}
 	<-done
 	log.Print("Stopped. All rooms are saved.")
+}
+
+// newServer ends requests that only drip in or out. The live connections aren't requests anymore, so the limits don't count for them.
+func newServer(address string, handler http.Handler) *http.Server {
+	return &http.Server{Addr: address, Handler: handler, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 2 * time.Minute, IdleTimeout: 2 * time.Minute}
 }
 
 func env(name, otherwise string) string {

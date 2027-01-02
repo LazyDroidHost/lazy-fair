@@ -241,3 +241,12 @@ func TestVisitor(t *testing.T) {
 		want(t, c.proxy+" at home", s.visitor(home), c.home)
 	}
 }
+
+func TestNetwork(t *testing.T) {
+	for address, wanted := range map[string]string{
+		"2001:db8:1:2:3:4:5:6": "2001:db8:1:2::/64", "2001:db8:1:2:ffff::1": "2001:db8:1:2::/64", "::ffff:192.0.2.1": "192.0.2.1",
+		"192.0.2.1": "192.0.2.1", "fd00::5": "fd00::5", "fe80::1%en0": "fe80::1%en0", "::1": "::1", "what?": "what?",
+	} {
+		want(t, address, network(address), wanted)
+	}
+}

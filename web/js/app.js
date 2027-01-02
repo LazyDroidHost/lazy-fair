@@ -50,7 +50,9 @@ function useAddress() {
     const code = /^\/r\/([A-Za-z]{5})\/?$/.exec(location.pathname)?.[1].toUpperCase() || '';
     const token = /^#me=([0-9a-f]{40})$/.exec(location.hash)?.[1];
     if (code && token) { // From a private link. It shouldn't stay in the address, or it gets shared by accident.
-      rooms.keep(code, { token });
+      // Somebody could send me their own link, and then my place, such as that of the host, would be gone.
+      const mine = rooms.token(code);
+      if (!mine || mine === token || confirm('This private link is for another person in this room. If you go on, this browser forgets who you are there. Go on?')) rooms.keep(code, { token });
       history.replaceState(null, '', location.pathname);
     }
     return code;

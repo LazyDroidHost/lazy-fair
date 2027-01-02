@@ -43,6 +43,11 @@ func openHub(dir string) (*hub, error) {
 		return nil, err
 	}
 	h := &hub{dir: dir, maxPeople: 100, rooms: map[string]*Room{}}
+	// The program was stopped while it wrote these. The file from before is still there.
+	halves, _ := filepath.Glob(filepath.Join(dir, "*.json.new"))
+	for _, half := range halves {
+		os.Remove(half)
+	}
 	files, err := filepath.Glob(filepath.Join(dir, "*.json"))
 	if err != nil {
 		return nil, err
@@ -53,7 +58,7 @@ func openHub(dir string) (*hub, error) {
 			return nil, err
 		}
 		r := &Room{}
-		if err := json.Unmarshal(data, r); err != nil || r.Code+".json" != filepath.Base(file) || !codeShape.MatchString(r.Code) {
+		if err := json.Unmarshal(data, r); err != nil || r.Code+".json" != filepath.Base(file) || !codeShape.MatchString(r.Code) || !r.sound() {
 			log.Print("Can't read the room ", filepath.Base(file), ", so it is put aside: ", err)
 			os.Rename(file, file+".bad")
 			continue
@@ -138,7 +143,7 @@ func (h *hub) save(r *Room) error {
 		return nil
 	}
 	data, err := json.Marshal(r)
-	r.unsaved = false
+	r.unsaved, r.quicker = false, false
 	r.mu.Unlock()
 	if err == nil {
 		err = write(h.file(r), data)
@@ -197,6 +202,13 @@ func (h *hub) run(ctx context.Context) {
 }
 
 func (h *hub) clear(at int64) {
+	// Rooms that were put aside also have names and wishes in them, so they don't stay longer than any other room.
+	aside, _ := filepath.Glob(filepath.Join(h.dir, "*.bad"))
+	for _, file := range aside {
+		if info, err := os.Stat(file); err == nil && at-info.ModTime().UnixMilli() > keepSanta {
+			os.Remove(file)
+		}
+	}
 	for _, r := range h.all() {
 		r.mu.Lock()
 		if len(r.conns) > 0 {
@@ -220,6 +232,7 @@ func (h *hub) clear(at int64) {
 func (h *hub) stop() {
 	for _, r := range h.all() {
 		r.mu.Lock()
+		r.unsaved = r.unsaved || r.quicker
 		for c := range r.conns {
 			c.cancel()
 		}

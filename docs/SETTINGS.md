@@ -81,7 +81,7 @@ server {
 Each room is one JSON file in `rooms`, in the data folder. To keep them, copy that folder. To bring them back, stop LazyFair, put the files there, and start
 it again. They [aren't encrypted](PRIVACY.md#who-can-see-what), so look after the copy.
 
-Changes are saved within 2 seconds. If the power goes out, at most that much is lost.
+Changes are saved within 2 seconds. If the power goes out, at most that much is lost, and the drawing or tug of war that is going on. After a normal stop, nothing is.
 
 ## Limits
 

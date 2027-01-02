@@ -9,6 +9,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
@@ -67,6 +69,7 @@ type Room struct {
 	conns   map[*conn]bool
 	timer   *time.Timer
 	unsaved bool
+	quicker bool // Something quick has changed since the last real change. It's only saved when the program stops.
 	closed  bool
 }
 
@@ -355,6 +358,12 @@ var scrambling sync.Mutex
 func scramble(password, salt string) string {
 	scrambling.Lock()
 	defer scrambling.Unlock()
+	return derive(password, salt)
+}
+
+// derive needs the lock above. 30,000 rounds are less than what is good for the password of an account. But this one is for a party, whoever
+// can read its file can read the whole room anyway, and a phone has to do it for each guest.
+func derive(password, salt string) string {
 	key, err := pbkdf2.Key(sha256.New, password, []byte(salt), 30_000, 32)
 	if err != nil {
 		panic(err) // Only for wrong numbers above.
@@ -385,9 +394,20 @@ func tidy(text string, longest int) string {
 	return strings.TrimSpace(string(letters))
 }
 
+// looks is a name without what nobody can see in it, so that nobody can have the same one as somebody else, or an empty one.
+func looks(name string) string {
+	return strings.TrimSpace(strings.Map(func(c rune) rune {
+		switch {
+		case c == '\u200d', c == '\u034f', c == '\u115f', c == '\u1160', c == '\u2800', c == '\u3164', c == '\uffa0', unicode.Is(unicode.Variation_Selector, c):
+			return -1
+		}
+		return c
+	}, name))
+}
+
 func cleanName(name string) (string, error) {
 	name = tidy(name, 20)
-	if strings.Trim(name, "\u200d ") == "" {
+	if looks(name) == "" {
 		return "", oops("Please type a name.")
 	}
 	return name, nil
@@ -395,12 +415,16 @@ func cleanName(name string) (string, error) {
 
 func (r *Room) add(name, avatar string, host bool) (token string, err error) {
 	for _, m := range r.Members {
-		if strings.EqualFold(m.Name, name) {
+		if strings.EqualFold(looks(m.Name), looks(name)) {
 			return "", oops(fmt.Sprintf("Somebody here is called %s already. Please add a letter or a nickname.", m.Name))
 		}
 	}
 	token = secret()
-	r.Members = append(r.Members, &Member{ID: secret()[:10], Name: name, Avatar: avatar, Token: fingerprint(token), Host: host})
+	id := secret()[:10]
+	for r.member(id) != nil {
+		id = secret()[:10]
+	}
+	r.Members = append(r.Members, &Member{ID: id, Name: name, Avatar: avatar, Token: fingerprint(token), Host: host})
 	return token, nil
 }
 
@@ -485,8 +509,8 @@ func (r *Room) act(m *Member, a Action) error {
 		}
 		switch err := r.game(r.Game).act(r, m, a); err {
 		case nil:
-		case quickly: // It's saved with the next real change.
-			r.Active = now()
+		case quickly: // It's saved with the next real change, or when the program stops.
+			r.Active, r.quicker = now(), true
 			for c := range r.conns {
 				c.hurry()
 			}
@@ -513,6 +537,31 @@ func (r *Room) show() {
 	}
 }
 
+// survive is for what runs outside of a request, where a mistake in one game would end the whole program, and with it all the other rooms.
+// It has to be deferred.
+func (r *Room) survive(sorry func()) {
+	if trouble := recover(); trouble != nil {
+		log.Printf("Mistake in the game %q: %v\n%s", r.Game, trouble, debug.Stack())
+		if sorry != nil {
+			sorry()
+		}
+	}
+}
+
+// sound says if a room from a file can be used: the rest of the program relies on its one host.
+func (r *Room) sound() bool {
+	hosts := 0
+	for _, m := range r.Members {
+		if m == nil {
+			return false
+		}
+		if m.Host {
+			hosts++
+		}
+	}
+	return hosts == 1
+}
+
 // schedule makes sure that the room wakes up when a game has to go on by itself.
 func (r *Room) schedule() {
 	if r.timer != nil {
@@ -533,6 +582,7 @@ func (r *Room) schedule() {
 func (r *Room) wake() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	defer r.survive(nil)
 	if r.closed {
 		return
 	}

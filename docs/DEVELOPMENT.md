@@ -55,7 +55,7 @@ The pages use [Preact and htm](https://github.com/developit/htm), in one small f
   tools of the browser. **If you add something secret, test that it stays out**, as the tests of the other games do.
 - **Taps carry the round that they were for.** A late tap, or two taps on **Next**, can't hit the wrong round.
 - **Times** are those of the server, minus half of the way there and back, which it measures with pings. At most 0.3 seconds are taken off, so cheating doesn't pay much.
-- **A room has one lock**, and a game never has to think about two things at once.
+- **A room has one lock**, and a game never has to think about two things at once. A mistake in a game is written to the log, and doesn't end the other rooms.
 
 ## Another game
 
@@ -90,6 +90,8 @@ The pages use [Preact and htm](https://github.com/developit/htm), in one small f
 
 Push a tag: `v1.0.0` for a full release, or `v1.0.0-beta.1` for one that phones and `latest` skip. The [workflow](../.github/workflows/release.yml) tests it, and
 publishes the signed web app, the programs for computers with their checksums, and the container image.
+
+**After each full release:** write its version into `deploy/kubernetes.yaml`. Without that, new servers start with an old one.
 
 **Once, before the first one:**
 

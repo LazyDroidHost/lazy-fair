@@ -10,6 +10,7 @@ import (
 // Only what has to come out the same again has a generator of its own, such as a bingo card.
 var dice = rand.New(system{})
 
+// Several rooms can draw at the same time. That only works because system keeps nothing between two numbers, unlike the generators of rand.
 type system struct{}
 
 func (system) Uint64() uint64 {

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"runtime/debug"
 	"slices"
 	"time"
 
@@ -63,7 +62,14 @@ func (c *conn) send(value any) {
 	}
 }
 
+// bye also has to arrive at a page that doesn't keep up, or it would stay open. So it takes the place of something else.
 func (c *conn) bye(why string) {
+	if len(c.out) == cap(c.out) {
+		select {
+		case <-c.out:
+		default:
+		}
+	}
 	c.send(map[string]string{"t": "bye", "why": why})
 }
 
@@ -92,7 +98,7 @@ func (s *site) live(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	defer ws.CloseNow()
-	ws.SetReadLimit(256 << 10)
+	ws.SetReadLimit(4 << 10) // Until it has said who it is.
 	ctx, cancel := context.WithCancel(req.Context())
 	defer cancel()
 
@@ -110,15 +116,20 @@ func (s *site) live(w http.ResponseWriter, req *http.Request) {
 	if err != nil || json.Unmarshal(data, &first) != nil {
 		return
 	}
-	ip := s.visitor(req)
-	r := s.hub.find(req.PathValue("code"))
-	if !s.wrong.ok(ip) {
-		leave("busy")
-		return
+	// Only those who aren't in the room count, and have to wait after too many tries. At a party, all guests can have the same address,
+	// and one who guesses codes must not keep the others from coming back.
+	stranger := func(why string) {
+		ip := s.visitor(req)
+		if !s.wrong.ok(ip) {
+			why = "busy"
+		} else {
+			s.wrong.add(ip)
+		}
+		leave(why)
 	}
+	r := s.hub.find(req.PathValue("code"))
 	if r == nil {
-		s.wrong.add(ip)
-		leave("closed")
+		stranger("closed")
 		return
 	}
 	c := &conn{room: r, cancel: cancel, dirty: make(chan struct{}, 1), quick: make(chan struct{}, 1), out: make(chan []byte, 32), budget: 40, heard: now(), spent: now()}
@@ -139,13 +150,13 @@ func (s *site) live(w http.ResponseWriter, req *http.Request) {
 		member := c.member
 		r.mu.Unlock()
 		if member == nil {
-			s.wrong.add(ip)
-			leave("unknown")
+			stranger("unknown")
 		} else {
 			leave("busy")
 		}
 		return
 	}
+	ws.SetReadLimit(256 << 10)
 	r.conns[c] = true
 	r.show()
 	r.mu.Unlock()
@@ -165,46 +176,45 @@ func (s *site) live(w http.ResponseWriter, req *http.Request) {
 		if err != nil {
 			return
 		}
-		c.handle(data)
+		if !c.handle(data) {
+			time.Sleep(50 * time.Millisecond) // What comes too fast also has to wait before it's read.
+		}
 	}
 }
 
-func (c *conn) handle(data []byte) {
-	r := c.room
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	defer func() {
-		// A mistake in one game must not end all the others.
-		if trouble := recover(); trouble != nil {
-			log.Printf("Mistake in the game %q: %v\n%s", r.Game, trouble, debug.Stack())
-			c.send(map[string]string{"t": "oops", "text": "Something went wrong. Please try again."})
-		}
-	}()
-	at := now()
-	c.heard = at
+// handle does what a page asks for. It says no if that was too much.
+func (c *conn) handle(data []byte) bool {
+	// Before the lock, so that a big message doesn't hold up the others.
 	var message struct {
 		T string
 		Action
 	}
-	if json.Unmarshal(data, &message) != nil {
-		return
-	}
-	if message.T == "pong" {
-		if c.asked > 0 {
-			c.trips = append(c.trips, at-c.asked)
-			c.trips = c.trips[max(0, len(c.trips)-6):]
-			c.asked = 0
-		}
-		return
+	broken := json.Unmarshal(data, &message) != nil
+	r := c.room
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	defer r.survive(func() {
+		c.send(map[string]string{"t": "oops", "text": "Something went wrong. Please try again."})
+	})
+	at := now()
+	c.heard = at
+	if !broken && message.T == "pong" && c.asked > 0 { // Without a ping, it counts like everything else.
+		c.trips = append(c.trips, at-c.asked)
+		c.trips = c.trips[max(0, len(c.trips)-6):]
+		c.asked = 0
+		return true
 	}
 	if !c.allowed(at) {
-		return
+		return false
+	}
+	if broken || message.T == "pong" || r.closed || r.member(c.member.ID) != c.member {
+		return true
 	}
 	if message.T == "boop" {
 		for other := range r.conns {
 			other.send(map[string]string{"t": "boop", "id": c.member.ID})
 		}
-		return
+		return true
 	}
 	message.at = at - c.delay()
 	if err := r.act(c.member, message.Action); err != nil {
@@ -215,6 +225,22 @@ func (c *conn) handle(data []byte) {
 		}
 		c.send(map[string]string{"t": "oops", "text": string(mine)})
 	}
+	return true
+}
+
+// latest is what this page doesn't have yet: the whole state if all is true, and the quick part of the game. Both can be nil.
+func (c *conn) latest(all bool) (state, news []byte) {
+	r := c.room
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	defer r.survive(nil)
+	if r.closed || r.member(c.member.ID) == nil {
+		return nil, nil // The goodbye is on its way.
+	}
+	if all {
+		state = r.state(c.member)
+	}
+	return state, r.news(c)
 }
 
 func (c *conn) write(ctx context.Context, ws *websocket.Conn) {
@@ -240,26 +266,14 @@ func (c *conn) write(ctx context.Context, ws *websocket.Conn) {
 				return
 			}
 		case <-c.dirty:
-			c.room.mu.Lock()
-			if c.room.closed || c.room.member(c.member.ID) == nil {
-				c.room.mu.Unlock()
-				continue // The goodbye is on its way.
-			}
-			data, news := c.room.state(c.member), c.room.news(c)
-			c.room.mu.Unlock()
-			if !send(data) || news != nil && !send(news) {
+			state, news := c.latest(true)
+			if state != nil && !send(state) || news != nil && !send(news) {
 				return
 			}
 			// When a hundred people buzz at once, they don't all need each step in between.
 			time.Sleep(25 * time.Millisecond)
 		case <-c.quick:
-			c.room.mu.Lock()
-			var news []byte
-			if !c.room.closed && c.room.member(c.member.ID) != nil {
-				news = c.room.news(c)
-			}
-			c.room.mu.Unlock()
-			if news != nil && !send(news) {
+			if _, news := c.latest(false); news != nil && !send(news) {
 				return
 			}
 			time.Sleep(60 * time.Millisecond) // Smooth enough, and it doesn't keep a phone that hosts too busy.

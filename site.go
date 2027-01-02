@@ -10,6 +10,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"path"
 	"regexp"
 	"strings"
@@ -28,6 +29,7 @@ type site struct {
 
 	opened limiter // Rooms that one address has opened.
 	wrong  limiter // Wrong codes and passwords from one address.
+	hosts  limiter // Wrong passwords for hosts from one address. On its own, so that wrong codes never keep a host out.
 	tries  limiter // Wrong passwords for one room, from wherever.
 }
 
@@ -39,7 +41,7 @@ type file struct {
 func newSite(h *hub, files fs.FS, hostPassword, proxy string) *site {
 	s := &site{
 		hub: h, hostPassword: hostPassword, proxy: proxy, files: map[string]file{}, avatars: map[string]bool{},
-		opened: limiter{most: 20, per: time.Hour}, wrong: limiter{most: 30, per: 10 * time.Minute}, tries: limiter{most: 100, per: 10 * time.Minute},
+		opened: limiter{most: 20, per: time.Hour}, wrong: limiter{most: 30, per: 10 * time.Minute}, hosts: limiter{most: 30, per: 10 * time.Minute}, tries: limiter{most: 100, per: 10 * time.Minute},
 	}
 	kinds := map[string]string{".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8", ".webp": "image/webp", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain; charset=utf-8"}
 	err := fs.WalkDir(files, ".", func(name string, d fs.DirEntry, err error) error {
@@ -79,18 +81,22 @@ func (s *site) handler() http.Handler {
 	mux.HandleFunc("POST /api/rooms/{code}/join", s.joinRoom)
 	mux.HandleFunc("GET /api/rooms/{code}/qr.svg", s.qr)
 	mux.HandleFunc("GET /ws/{code}", s.live)
+	own := http.NewCrossOriginProtection().Handler(mux) // Other websites can't open or join rooms with the browser of a visitor.
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		head := w.Header()
 		head.Set("X-Content-Type-Options", "nosniff")
 		head.Set("Referrer-Policy", "no-referrer") // The address of a page has the code of its room.
 		head.Set("X-Frame-Options", "DENY")
 		head.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		if !strings.HasPrefix(r.URL.Path, "/img/") { // Chats may show the picture of a link.
+			head.Set("Cross-Origin-Resource-Policy", "same-origin")
+		}
 		sockets := ""
 		if name := hostName(r); name != "" {
 			sockets = " ws://" + name + " wss://" + name // Older iPhones don't count these as 'self'.
 		}
 		head.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'"+sockets+"; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
-		mux.ServeHTTP(w, r)
+		own.ServeHTTP(w, r)
 	})
 }
 
@@ -103,6 +109,8 @@ func hostName(r *http.Request) string {
 	return ""
 }
 
+// origin is the address that the visitor has opened. Anybody can send the header, but it only changes the answer to themselves, and no
+// answer with it is ever cached. So it also counts without TRUST_PROXY: otherwise, QR codes behind such a proxy would lead to http.
 func origin(r *http.Request) string {
 	scheme := "http"
 	if r.Header.Get("X-Forwarded-Proto") == "https" || r.TLS != nil {
@@ -166,12 +174,12 @@ func (s *site) openRoom(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ip := s.visitor(r)
-	if !s.wrong.ok(ip) || !s.opened.ok(ip) {
+	if !s.hosts.ok(ip) || !s.opened.ok(ip) {
 		fail(w, http.StatusTooManyRequests, tooMany)
 		return
 	}
 	if s.hostPassword != "" && !same(fingerprint(s.hostPassword), fingerprint(v.HostPassword)) {
-		s.wrong.add(ip)
+		s.hosts.add(ip)
 		fail(w, http.StatusForbidden, oops("That isn't the password for hosts."))
 		return
 	}
@@ -204,15 +212,19 @@ func (s *site) aboutRoom(w http.ResponseWriter, r *http.Request) {
 	if room == nil {
 		return
 	}
+	answer(w, room.about())
+}
+
+// about is what somebody gets to see before they join.
+func (room *Room) about() map[string]any {
 	room.mu.Lock()
+	defer room.mu.Unlock()
 	host := room.host()
 	taken := []string{} // So that newcomers get an animal that nobody has yet.
 	for _, m := range room.Members {
 		taken = append(taken, m.Avatar)
 	}
-	about := map[string]any{"taken": taken, "code": room.Code, "password": room.Password != "", "host": host.Name, "avatar": host.Avatar, "people": len(room.Members)}
-	room.mu.Unlock()
-	answer(w, about)
+	return map[string]any{"taken": taken, "code": room.Code, "password": room.Password != "", "host": host.Name, "avatar": host.Avatar, "people": len(room.Members)}
 }
 
 func (s *site) joinRoom(w http.ResponseWriter, r *http.Request) {
@@ -226,14 +238,13 @@ func (s *site) joinRoom(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if room.Password != "" { // It never changes, so this needs no lock.
-		if !s.tries.ok(room.Code) {
-			fail(w, http.StatusTooManyRequests, tooMany)
+		switch err := s.knock(room, s.visitor(r), v.Password); err {
+		case nil:
+		case tooMany:
+			fail(w, http.StatusTooManyRequests, err)
 			return
-		}
-		if !same(room.Password, scramble(v.Password, room.Salt)) {
-			s.wrong.add(s.visitor(r))
-			s.tries.add(room.Code)
-			fail(w, http.StatusForbidden, oops("That isn't the password of this room."))
+		default:
+			fail(w, http.StatusForbidden, err)
 			return
 		}
 	}
@@ -243,6 +254,22 @@ func (s *site) joinRoom(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	answer(w, map[string]string{"code": room.Code, "token": token})
+}
+
+// knock checks the password of a room. It looks at the limits when it's their turn, not when they come: otherwise, somebody
+// could send a thousand passwords at once, and all of them would count as the first one.
+func (s *site) knock(room *Room, ip, password string) error {
+	scrambling.Lock()
+	defer scrambling.Unlock()
+	if !s.tries.ok(room.Code) || !s.wrong.ok(ip) {
+		return tooMany
+	}
+	if !same(room.Password, derive(password, room.Salt)) {
+		s.wrong.add(ip)
+		s.tries.add(room.Code)
+		return oops("That isn't the password of this room.")
+	}
+	return nil
 }
 
 func (s *site) qr(w http.ResponseWriter, r *http.Request) {
@@ -274,7 +301,23 @@ func (s *site) qr(w http.ResponseWriter, r *http.Request) {
 
 // visitor is the address of whoever asks. Anybody can send the headers for it, so they only count if a proxy that
 // replaces them is in front. Otherwise, a new made-up address for each try would go around the limits.
-func (s *site) visitor(r *http.Request) string {
+func (s *site) visitor(r *http.Request) string { return network(s.address(r)) }
+
+// network is what the limits count. With IPv6, each home and each phone gets so many addresses that it could take a new one for each
+// try. They all start with the same half. At home, in the same Wi-Fi, those of different people can start the same, so they stay whole.
+func network(address string) string {
+	ip, err := netip.ParseAddr(address)
+	if err != nil {
+		return address
+	}
+	if ip = ip.Unmap(); ip.Is4() || ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() {
+		return ip.String()
+	}
+	half, _ := ip.WithZone("").Prefix(64)
+	return half.String()
+}
+
+func (s *site) address(r *http.Request) string {
 	if s.proxy == "cloudflare" || s.proxy == "lazydroidhost" {
 		if ip := r.Header.Get("CF-Connecting-IP"); ip != "" {
 			return ip
