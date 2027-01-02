@@ -72,7 +72,7 @@ The pages use [Preact and htm](https://github.com/developit/htm), in one small f
    - `next` and `wake`: for games that go on by themselves, such as when the time is over. Otherwise, `next` returns 0.
    - `quick`, only if something changes many times per second, such as a drawing. When `act` returns `quickly`, only that goes to the pages.
 2. In `room.go`, add it to `Room`, to `game` and to `started`. Fields that start with a capital letter are saved.
-3. Write `web/js/games/yours.js`, and add it to `GAMES` in `web/js/app.js`, with `draws: true` if only those play who take part (`inDraws`).
+3. Write `web/js/games/yours.js`, and add it to `GAMES` in `web/js/app.js`, with the `kind` of its row in the lobby (see `ROWS`), and `draws: true` if only those play who take part (`inDraws`).
 4. Give it colors at the top of `web/style.css`.
 5. Add tests to `booths_test.go`, or to `teams_test.go` for a team game, and a round to `browser-test/play.js`.
 

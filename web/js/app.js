@@ -27,29 +27,37 @@ import { Race } from './games/race.js';
 
 // In those with "draws", only who takes part is in the game. The others are for everybody.
 const GAMES = {
-  buzzer: { name: 'First to Buzz', about: 'Who was fastest? Down to the millisecond.', pics: ['i/police-car-light', 'i/bell', 'i/stopwatch'], play: Buzzer },
-  quiz: { name: 'Quiz Show', about: 'Your questions. For each of you, or for teams.', pics: ['i/brain', 'i/red-question-mark', 'i/trophy'], play: Quiz },
-  doodle: { name: 'Doodle Guess', about: 'One draws, everybody else guesses.', pics: ['i/crayon', 'i/artist-palette', 'i/framed-picture'], play: Doodle, draws: true },
-  lies: { name: 'Two Truths and a Lie', about: 'How well do you know each other?', pics: ['i/smiling-face-with-halo', 'i/lying-face', 'i/face-with-monocle'], play: Lies, draws: true },
-  odd: { name: 'Odd One Out', about: 'All know the secret word. Except one.', pics: ['i/magnifying-glass-tilted-left', 'i/ewe', 'i/disguised-face'], play: Odd, draws: true },
-  hints: { name: 'One Hint Each', about: 'One secret word. Everybody wins together.', pics: ['i/speech-balloon', 'i/light-bulb', 'i/handshake'], play: Hints, draws: true },
-  three: { name: 'Three Rounds', about: 'For teams. Explain it, say one word, act it out.', pics: ['i/speech-balloon', 'i/megaphone', 'i/zany-face'], play: Three, draws: true },
-  top: { name: 'Top Answers', about: 'For teams. Six hidden answers: who finds the best?', pics: ['i/1st-place-medal', 'i/clipboard', 'i/thinking-face'], play: Top, draws: true },
-  dontsay: { name: "Don't Say It", about: 'For teams. Explain it without the five forbidden words.', pics: ['i/speech-balloon', 'i/shushing-face', 'i/bellhop-bell'], play: Dontsay, draws: true },
-  spies: { name: 'Word Spies', about: 'Two teams, 24 words, and clues from your chief.', pics: ['i/eyes', 'i/ninja', 'i/collision'], play: Spies, draws: true },
-  race: { name: 'Doodle Race', about: 'For teams. All draw the same word. Who finds it first?', pics: ['i/pencil', 'i/rocket', 'i/paintbrush'], play: Race, draws: true },
-  likely: { name: "Who's Most Likely To…?", about: 'One question, and everybody votes for somebody.', pics: ['i/eyes', 'i/zany-face', 'i/speech-balloon'], play: Likely, draws: true },
-  sides: { name: 'This or That', about: 'Pizza or tacos? Run to your side!', pics: ['t/pizza', 'i/balance-scale', 't/taco'], play: Sides },
-  poll: { name: 'Quick Poll', about: 'Ask the room. Two choices or twenty.', pics: ['i/raising-hands', 'i/bar-chart', 'i/ballot-box-with-ballot'], play: Poll },
-  bingo: { name: 'Bingo', about: 'A card for everybody, and 75 numbers.', pics: ['i/input-numbers', 'i/pool-8-ball', 'i/confetti-ball'], play: Bingo, draws: true },
-  tug: { name: 'Tug of War', about: 'Two teams tap as fast as they can.', pics: ['i/flexed-biceps', 'i/knot', 'i/goat'], play: Tug, draws: true },
-  closest: { name: 'Closest Guess', about: 'One secret number. Who gets nearest?', pics: ['i/jar', 'i/bullseye', 'i/thinking-face'], play: Closest },
-  rps: { name: 'Rock Paper Scissors', about: 'Two fight. Everybody else cheers.', pics: ['i/rock', 'i/page-facing-up', 'i/scissors'], play: Rps },
-  coin: { name: 'Heads or Tails', about: 'Wrong side? Out! The last one standing wins.', pics: ['a/lion', 'i/coin', 'a/peacock'], play: Coin, draws: true },
-  wheel: { name: 'Spin the Wheel', about: 'Somebody has to win. Or to go first.', pics: ['i/slot-machine', 'i/ticket', 'i/crown'], play: Wheel, draws: true },
-  groups: { name: 'Group Mixer', about: 'Teams for all team games. Silly names included.', pics: ['t/taco', 't/pineapple', 't/doughnut'], play: Groups, draws: true },
-  order: { name: 'Who Goes When', about: 'Shuffles everybody into a line.', pics: ['i/duck', 'i/shuffle-tracks-button', 'i/goat'], play: Order, draws: true },
-  santa: { name: 'Instant Santa', about: 'Secret Santa in a minute. Wish lists included.', pics: ['i/santa-claus', 'i/wrapped-gift', 'i/christmas-tree'], play: Santa, draws: true },
+  buzzer: { kind: 'solo', name: 'First to Buzz', about: 'Who was fastest? Down to the millisecond.', pics: ['i/police-car-light', 'i/bell', 'i/stopwatch'], play: Buzzer },
+  quiz: { kind: 'solo', name: 'Quiz Show', about: 'Your questions. Fast right answers score more.', tag: 'Also for teams', pics: ['i/brain', 'i/red-question-mark', 'i/trophy'], play: Quiz },
+  doodle: { kind: 'solo', name: 'Doodle Guess', about: 'One draws, everybody else guesses.', pics: ['i/crayon', 'i/artist-palette', 'i/framed-picture'], play: Doodle, draws: true },
+  lies: { kind: 'solo', name: 'Two Truths and a Lie', about: 'How well do you know each other?', pics: ['i/smiling-face-with-halo', 'i/lying-face', 'i/face-with-monocle'], play: Lies, draws: true },
+  odd: { kind: 'solo', name: 'Odd One Out', about: 'All know the secret word. Except one.', pics: ['i/magnifying-glass-tilted-left', 'i/ewe', 'i/disguised-face'], play: Odd, draws: true },
+  hints: { kind: 'together', name: 'One Hint Each', about: 'One secret word. Everybody wins together.', pics: ['i/speech-balloon', 'i/light-bulb', 'i/handshake'], play: Hints, draws: true },
+  three: { kind: 'teams', name: 'Three Rounds', about: 'Explain it, say one word, act it out.', pics: ['i/speech-balloon', 'i/megaphone', 'i/zany-face'], play: Three, draws: true },
+  top: { kind: 'teams', name: 'Top Answers', about: 'Six hidden answers. Who finds the best?', pics: ['i/1st-place-medal', 'i/clipboard', 'i/thinking-face'], play: Top, draws: true },
+  dontsay: { kind: 'teams', name: "Don't Say It", about: 'Explain it without the five forbidden words.', pics: ['i/speech-balloon', 'i/shushing-face', 'i/bellhop-bell'], play: Dontsay, draws: true },
+  spies: { kind: 'teams', name: 'Word Spies', about: 'Two teams, 24 words, and clues from your chief.', pics: ['i/eyes', 'i/ninja', 'i/collision'], play: Spies, draws: true },
+  race: { kind: 'teams', name: 'Doodle Race', about: 'All teams draw the same word. Who finds it first?', pics: ['i/pencil', 'i/rocket', 'i/paintbrush'], play: Race, draws: true },
+  likely: { kind: 'together', name: "Who's Most Likely To…?", about: 'One question, and everybody votes for somebody.', pics: ['i/eyes', 'i/zany-face', 'i/speech-balloon'], play: Likely, draws: true },
+  sides: { kind: 'together', name: 'This or That', about: 'Pizza or tacos? Run to your side!', pics: ['t/pizza', 'i/balance-scale', 't/taco'], play: Sides },
+  poll: { kind: 'together', name: 'Quick Poll', about: 'Ask the room. Two choices or twenty.', pics: ['i/raising-hands', 'i/bar-chart', 'i/ballot-box-with-ballot'], play: Poll },
+  bingo: { kind: 'solo', name: 'Bingo', about: 'A card for everybody, and 75 numbers.', pics: ['i/input-numbers', 'i/pool-8-ball', 'i/confetti-ball'], play: Bingo, draws: true },
+  tug: { kind: 'teams', name: 'Tug of War', about: 'Two teams tap as fast as they can.', pics: ['i/flexed-biceps', 'i/knot', 'i/goat'], play: Tug, draws: true },
+  closest: { kind: 'solo', name: 'Closest Guess', about: 'One secret number. Who gets nearest?', pics: ['i/jar', 'i/bullseye', 'i/thinking-face'], play: Closest },
+  rps: { kind: 'solo', name: 'Rock Paper Scissors', about: 'Two fight. Everybody else cheers.', pics: ['i/rock', 'i/page-facing-up', 'i/scissors'], play: Rps },
+  coin: { kind: 'solo', name: 'Heads or Tails', about: 'Wrong side? Out! The last one standing wins.', pics: ['a/lion', 'i/coin', 'a/peacock'], play: Coin, draws: true },
+  wheel: { kind: 'chance', name: 'Spin the Wheel', about: 'Somebody has to win. Or to go first.', pics: ['i/slot-machine', 'i/ticket', 'i/crown'], play: Wheel, draws: true },
+  groups: { kind: 'chance', name: 'Group Mixer', about: 'Teams for all team games. Silly names included.', pics: ['t/taco', 't/pineapple', 't/doughnut'], play: Groups, draws: true },
+  order: { kind: 'chance', name: 'Who Goes When', about: 'Shuffles everybody into a line.', pics: ['i/duck', 'i/shuffle-tracks-button', 'i/goat'], play: Order, draws: true },
+  santa: { kind: 'chance', name: 'Instant Santa', about: 'Secret Santa in a minute. Wish lists included.', pics: ['i/santa-claus', 'i/wrapped-gift', 'i/christmas-tree'], play: Santa, draws: true },
+};
+
+// The booths stand in these rows. Each has those with its kind, in the order from above.
+const ROWS = {
+  solo: ['Everybody for themselves', 'May the best one win!'],
+  teams: ['Team against team', 'Mix your teams once, and keep the score all evening.'],
+  together: ['All together', 'No losers here.'],
+  chance: ['Leave it to chance', 'Who goes first, and who does the dishes?'],
 };
 
 // ---- Who I am in which room.
@@ -87,8 +95,16 @@ function Booth({ id, onOpen }) {
   const game = GAMES[id];
   const inside = html`<span class="awning" aria-hidden="true"></span>
     <span class="wares" aria-hidden="true">${game.pics.map((pic) => html`<${Pic} of=${pic} size="76" loading="lazy" />`)}</span>
-    <b>${game.name}</b><span class="about">${game.about}</span>`;
+    <b>${game.name}</b><span class="about">${game.about}</span>${game.tag && html`<span class="tag">${game.tag}</span>`}`;
   return onOpen ? html`<button type="button" class="booth" data-game=${id} onClick=${onOpen}>${inside}</button>` : html`<div class="booth" data-game=${id}>${inside}</div>`;
+}
+
+// Booths are all of them. With a room, its host can open them.
+function Booths({ room }) {
+  const open = room && ((game) => { sound.go(); room.act('goto', { game }); scrollTo(0, 0); });
+  return Object.entries(ROWS).map(([kind, [title, line]]) => html`<section key=${kind} class="boothrow" aria-label=${title}><div class="rowsign"><div><h2>${title}</h2><p>${line}</p></div>
+      ${open && kind === 'teams' && html`<${Button} kind="small" onClick=${() => open('groups')}>${room.teams.length > 1 ? 'See your teams' : 'Mix the teams'}<//>`}</div>
+    <div class="booths">${Object.keys(GAMES).filter((id) => GAMES[id].kind === kind).map((id) => html`<${Booth} key=${id} id=${id} onOpen=${open && (() => open(id))} />`)}</div></section>`);
 }
 
 function Arrival({ title, children, action, needs = {}, taken = [], onGo, onBack }) {
@@ -159,7 +175,7 @@ function Home({ go }) {
     ${mine.length > 0 && html`<section class="panel myrooms"><h2>Your rooms</h2><ul>${mine.map(([c, r]) => html`<li key=${c}>
       <button type="button" class="ticketlet" onClick=${() => go(c)}><b>${c}</b><span>${r.host ? 'You are the host' : 'as ' + (r.name || 'a guest')}</span></button>
       <button type="button" class="close" aria-label=${`Take ${c} off this list`} onClick=${() => { if (confirm(`Take ${c} off this list? Without your private link, you can't get back to your place in it.`)) { rooms.forget(c); again((n) => n + 1); } }}>×</button></li>`)}</ul></section>`}
-    <section aria-label="The games"><div class="booths">${Object.keys(GAMES).map((id) => html`<${Booth} id=${id} />`)}</div></section>
+    <${Booths} />
     <${Hill}><p class="small">Pictures: <a href="https://github.com/microsoft/fluentui-emoji" rel="noreferrer">Fluent Emoji</a> by Microsoft. <a href="/credits.txt">All credits</a></p><//>
   </main>`;
 }
@@ -250,7 +266,7 @@ function Lobby({ room, say, onBig }) {
       <p class="lead count" aria-live="polite">${guests.length ? html`<b>${many(guests.length, 'guest')}</b> ${guests.length === 1 ? 'is' : 'are'} here. Choose a booth!` : 'Let your guests scan this. You can open a booth any time.'}</p></div>
     <${FerrisWheel} riders=${riders} me=${room.me} onHop=${room.hop} /></section>
     <${TeamScores} room=${room} />
-    <div class="booths">${Object.keys(GAMES).map((id) => html`<${Booth} id=${id} onOpen=${() => { sound.go(); room.act('goto', { game: id }); scrollTo(0, 0); }} />`)}</div>`;
+    <${Booths} room=${room} />`;
 }
 
 function Room({ code, token, go }) {

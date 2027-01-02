@@ -3,13 +3,11 @@
 How a room works, and what each booth can do.
 
 - [Open a room](#open-a-room)
-- [The booths](#the-booths): [First to Buzz](#first-to-buzz) · [Quiz Show](#quiz-show) · [Doodle Guess](#doodle-guess) ·
-  [Two Truths and a Lie](#two-truths-and-a-lie) · [Odd One Out](#odd-one-out) · [One Hint Each](#one-hint-each) · [Three Rounds](#three-rounds) · [Top Answers](#top-answers) ·
-  [Don't Say It](#dont-say-it) · [Word Spies](#word-spies) · [Doodle Race](#doodle-race) · [Who's Most Likely To…?](#whos-most-likely-to) ·
-  [This or That](#this-or-that) · [Quick Poll](#quick-poll) · [Bingo](#bingo) · [Tug of War](#tug-of-war) · [Closest Guess](#closest-guess) ·
-  [Heads or Tails](#heads-or-tails) ·
-  [Spin the Wheel](#spin-the-wheel) · [Group Mixer](#group-mixer) · [Who Goes When](#who-goes-when) ·
-  [Rock Paper Scissors](#rock-paper-scissors) · [Instant Santa](#instant-santa)
+- [The booths](#the-booths), in the same rows as in the lobby:
+  - **Everybody for themselves:** [First to Buzz](#first-to-buzz) · [Quiz Show](#quiz-show) · [Doodle Guess](#doodle-guess) · [Two Truths and a Lie](#two-truths-and-a-lie) · [Odd One Out](#odd-one-out) · [Bingo](#bingo) · [Closest Guess](#closest-guess) · [Rock Paper Scissors](#rock-paper-scissors) · [Heads or Tails](#heads-or-tails)
+  - **Team against team:** [Three Rounds](#three-rounds) · [Top Answers](#top-answers) · [Don't Say It](#dont-say-it) · [Word Spies](#word-spies) · [Doodle Race](#doodle-race) · [Tug of War](#tug-of-war)
+  - **All together:** [One Hint Each](#one-hint-each) · [Who's Most Likely To…?](#whos-most-likely-to) · [This or That](#this-or-that) · [Quick Poll](#quick-poll)
+  - **Leave it to chance:** [Spin the Wheel](#spin-the-wheel) · [Group Mixer](#group-mixer) · [Who Goes When](#who-goes-when) · [Instant Santa](#instant-santa)
 - [Teams](#teams)
 - [If something goes wrong](#if-something-goes-wrong)
 
@@ -18,7 +16,7 @@ How a room works, and what each booth can do.
 1. Tap **Open a room**, type your name, and choose an animal. You're the host.
 2. Want a private room? Give it a **room password**. You have to tell it to your guests, because the QR code doesn't have it in it.
 3. Let your guests scan the **QR code**. They can also open the website and type the five letters.
-4. **Choose a booth.** All pages change along with yours.
+4. **Choose a booth.** All pages change along with yours. They stand in four rows: **Everybody for themselves**, **Team against team**, **All together**, and **Leave it to chance**.
 
 <img src="images/lobby.webp" alt="The lobby of the host: a ticket with the QR code and the room code, a Ferris wheel with the animals of the guests, and the first booths." width="720">
 

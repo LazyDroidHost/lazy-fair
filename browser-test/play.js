@@ -254,6 +254,8 @@ const tests = {
     await host.getByText('6 guests').waitFor();
     await wait(700);
     await shot(host, 'lobby');
+    const games = (await host.evaluate(() => fetch('/js/app.js').then((r) => r.text()))).match(/const GAMES = \{[^]*?\n\};/)[0].split('\n').slice(1, -1); // Each in one line.
+    if (await host.locator('button.booth').count() !== games.length) problems.push(`${await host.locator('button.booth').count()} booths in the rows instead of ${games.length}`);
     await shot(ben, 'lobby-phone');
     await btn(host, 'Maximize for a big screen').click();
     await host.locator('.poster').waitFor();
@@ -731,7 +733,7 @@ const tests = {
     await btn(host, 'Ask everybody').click();
     for (const [i, page] of g.entries()) { await page.locator('.picker').nth(i % 2).click(); if (i < 3) await page.getByText('Your secret is safe.').waitFor(); }
     await host.locator('.several').waitFor();
-    await wait(700);
+    await wait(2000); // They bounce at first, and some computers are slow.
     await shot(host, 'likely-two');
     await btn(host, 'Next question').click(); // A host who plays is waited for, but only until the time is over.
     await host.getByText("I'm playing too").click();
@@ -945,7 +947,7 @@ const tests = {
     await g[0].getByRole('heading', { name: 'Team scores' }).waitFor();
     await shot(host, 'teams-lobby');
     await shot(g[0], 'teams-lobby-phone');
-    await booth(host, 'Group Mixer');
+    await btn(host, 'See your teams').click();
     await btn(host, 'Mix again').click();
     await host.getByRole('heading', { name: 'Team scores' }).waitFor({ state: 'detached' });
   },
@@ -1246,9 +1248,9 @@ const tests = {
     await same('the first team', artists[0].locator('canvas'), guessers[0].locator('canvas'));
     await same('the second team', artists[1].locator('canvas'), guessers[1].locator('canvas'));
     if (await host.locator('canvas').count()) problems.push('the big screen shows drawings too early');
-    await guessers[0].getByLabel('Your guess').fill('a grumpy cloud');
+    await guessers[0].getByLabel('Your guess').fill('a grumpy xylophonist'); // Not with a word that they could have to draw.
     await btn(guessers[0], 'Guess').click();
-    await artists[0].getByText('a grumpy cloud').waitFor();
+    await artists[0].getByText('a grumpy xylophonist').waitFor();
     await shot(host, 'race-draw');
     await shot(artists[0], 'race-draw-phone');
     await shot(guessers[0], 'race-guess-phone');
