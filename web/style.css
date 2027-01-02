@@ -839,7 +839,7 @@ label.full { width: 100%; }
   .spyteam { padding: 8px 10px; gap: 2px 6px; }
   .spyteam { grid-template-columns: auto minmax(0, 1fr); }
   .spyteam .count { justify-self: end; }
-  .spyteam b:not(.count) { grid-column: 1 / -1; grid-row: 2; font-size: clamp(.84rem, 4.3vw, 1.05rem); } /* Room for "Watermelons". */
+  .spyteam b:not(.count) { grid-column: 1 / -1; grid-row: 2; font-size: clamp(.8rem, 3.85vw, 1.05rem); } /* Room for "Watermelons". */
   .spychoice { position: sticky; bottom: 10px; z-index: 3; flex-wrap: nowrap; }
   .spychoice .btn { padding: .6em 1em; font-size: 1.05rem; }
 
@@ -851,7 +851,7 @@ label.full { width: 100%; }
   .board { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .teams { gap: 10px; }
   .team { padding-inline: 8px; }
-  .team h2 { font-size: 1.05rem; }
+  .team h2 { font-size: clamp(.84rem, 4.1vw, 1.05rem); }
   .team .scores li { padding-right: 10px; gap: 5px; font-size: .9rem; border-radius: 18px; }
   .ropefield { padding: 22px 0; }
   .rope { grid-template-columns: minmax(0, 1fr) 14px 44px 14px minmax(0, 1fr); }
@@ -876,7 +876,7 @@ label.full { width: 100%; }
 }
 
 @media (max-width: 350px) {
-  .team h2 { font-size: .94rem; }
+  .spyteam { padding-inline: 6px; }
   .sideBtn { font-size: .95rem; padding-inline: 3px; }
   .ranking li { column-gap: 5px; padding-inline: 7px 9px; }
   .ranking li > img:nth-child(2) { width: 28px; }
